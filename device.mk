@@ -9,19 +9,16 @@ TARGET_NO_KERNEL := false
 TARGET_NO_RECOVERY := true
 BOARD_USES_RECOVERY_AS_BOOT := true
 
-# Prebuilt Kernel, DTB & DTBO
-PRODUCT_COPY_FILES += \
-    $(LOCAL_PATH)/prebuilt/kernel:kernel \
-    $(LOCAL_PATH)/prebuilt/dtb.img:dtb.img \
-    $(LOCAL_PATH)/prebuilt/dtbo.img:dtbo.img
+# Stock first API level (ro.product.first_api_level = 30)
+PRODUCT_SHIPPING_API_LEVEL := 30
 
-# Recovery Init RC & Fstab
+# Recovery Init RC (fstab is installed through TARGET_RECOVERY_FSTAB in BoardConfig.mk;
+# kernel/dtb come from TARGET_PREBUILT_KERNEL / BOARD_MKBOOTIMG_ARGS, so they are not copied here)
 PRODUCT_COPY_FILES += \
     $(LOCAL_PATH)/recovery/root/init.recovery.mt6771.rc:$(TARGET_COPY_OUT_RECOVERY)/root/init.recovery.mt6771.rc \
-    $(LOCAL_PATH)/recovery/root/init.recovery.mt6771.usb.rc:$(TARGET_COPY_OUT_RECOVERY)/root/init.recovery.mt6771.usb.rc \
-    $(LOCAL_PATH)/recovery/root/system/etc/recovery.fstab:$(TARGET_COPY_OUT_RECOVERY)/root/system/etc/recovery.fstab
+    $(LOCAL_PATH)/recovery/root/init.recovery.mt6771.usb.rc:$(TARGET_COPY_OUT_RECOVERY)/root/init.recovery.mt6771.usb.rc
 
-# Copy extracted Beanpod TEE / Keymaster / Gatekeeper blobs & manifests
+# Copy extracted Beanpod TEE / Keymaster / Gatekeeper blobs & vintf manifest
 PRODUCT_COPY_FILES += $(call find-copy-subdir-files,*,$(LOCAL_PATH)/recovery/root/vendor,$(TARGET_COPY_OUT_RECOVERY)/root/vendor)
 
 # Dynamic Partitions & Bootctrl HALs
@@ -33,3 +30,17 @@ PRODUCT_PACKAGES += \
     fastbootd \
     mtk_plpath_utils \
     mtk_plpath_utils.recovery
+
+# HIDL libraries the Beanpod keymaster/gatekeeper blobs link against
+TARGET_RECOVERY_DEVICE_MODULES += \
+    android.hardware.keymaster@3.0 \
+    android.hardware.keymaster@4.0 \
+    android.hardware.gatekeeper@1.0 \
+    libhardware \
+    libhidlbase \
+    libcrypto \
+    libbase
+RECOVERY_LIBRARY_SOURCE_FILES += \
+    $(TARGET_OUT_SHARED_LIBRARIES)/android.hardware.keymaster@3.0.so \
+    $(TARGET_OUT_SHARED_LIBRARIES)/android.hardware.keymaster@4.0.so \
+    $(TARGET_OUT_SHARED_LIBRARIES)/android.hardware.gatekeeper@1.0.so
