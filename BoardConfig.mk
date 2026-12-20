@@ -59,6 +59,9 @@ BOARD_USES_METADATA_PARTITION := true
 # File Systems
 TARGET_USERIMAGES_USE_EXT4 := true
 TARGET_USERIMAGES_USE_F2FS := true
+# Prebuilt vendor/MTK ELF blobs are copied with PRODUCT_COPY_FILES (normal for TWRP device trees)
+BUILD_BROKEN_ELF_PREBUILT_PRODUCT_COPY_FILES := true
+
 # Required by board_config.mk whenever a vendor/product image type is declared
 TARGET_COPY_OUT_VENDOR := vendor
 TARGET_COPY_OUT_PRODUCT := product
