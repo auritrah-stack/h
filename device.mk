@@ -24,6 +24,11 @@ PRODUCT_COPY_FILES += \
     $(LOCAL_PATH)/recovery/root/system/lib64/hw/android.hardware.boot@1.0-impl-1.1-mtkimpl.so:$(TARGET_COPY_OUT_RECOVERY)/root/system/lib64/hw/android.hardware.boot@1.0-impl-1.1-mtkimpl.so \
     $(LOCAL_PATH)/recovery/root/system/lib64/hw/android.hardware.fastboot@1.0-impl-mtk.so:$(TARGET_COPY_OUT_RECOVERY)/root/system/lib64/hw/android.hardware.fastboot@1.0-impl-mtk.so
 
+# First-stage ramdisk from the stock boot.img. On a normal power-on the bootloader passes
+# androidboot.force_normal_boot=1 and init uses /first_stage_ramdisk (fstab + AVB keys + e2fsck)
+# to mount system/vendor/product and continue into Android. Without it, normal boot loops.
+PRODUCT_COPY_FILES += $(call find-copy-subdir-files,*,$(LOCAL_PATH)/recovery/root/first_stage_ramdisk,$(TARGET_COPY_OUT_RECOVERY)/root/first_stage_ramdisk)
+
 # Copy extracted Beanpod TEE / Keymaster / Gatekeeper blobs & vintf manifest
 PRODUCT_COPY_FILES += $(call find-copy-subdir-files,*,$(LOCAL_PATH)/recovery/root/vendor,$(TARGET_COPY_OUT_RECOVERY)/root/vendor)
 
