@@ -69,7 +69,9 @@ BOARD_PRODUCTIMAGE_FILE_SYSTEM_TYPE := ext4
 
 TARGET_RECOVERY_FSTAB := $(DEVICE_PATH)/recovery/root/system/etc/recovery.fstab
 
-# TWRP Display, Touch & Backlight
+# TWRP Display, Touch & Backlight (1080x2400, 480 dpi)
+TARGET_SCREEN_WIDTH := 1080
+TARGET_SCREEN_HEIGHT := 2400
 TW_THEME := portrait_hdpi
 RECOVERY_SDCARD_ON_DATA := true
 TARGET_RECOVERY_PIXEL_FORMAT := RGBX_8888
@@ -98,3 +100,10 @@ PLATFORM_VERSION_LAST_STABLE := $(PLATFORM_VERSION)
 # TWRP Extra Tools (REPACKTOOLS / EXTRA_LANGUAGES removed: boot_a only has ~23 MB for a gzip ramdisk)
 TW_INCLUDE_RESETPROP := true
 TW_INCLUDE_LIBRESETPROP := true
+
+# Size reduction (boot_a is 32 MiB and the kernel only accepts a gzip ramdisk)
+TW_EXCLUDE_TWRPAPP := true
+TW_EXCLUDE_PYTHON := true
+TW_EXCLUDE_NANO := true
+TW_INCLUDE_NTFS_3G := false
+TW_INCLUDE_FUSE_EXFAT := false
