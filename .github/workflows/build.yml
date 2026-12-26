@@ -11,6 +11,9 @@ on:
           - twrp-12.1
           - twrp-11
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-22.04
@@ -62,6 +65,8 @@ jobs:
           grep -q "service prep-helio30-decrypt" recovery/root/init.recovery.mt6771.rc
           grep -q "twrp.decrypt.props_ready" recovery/root/init.recovery.mt6771.rc
           test -s recovery/root/system/bin/prep_helio30_decrypt.sh
+          test -s prebuilt/stock_boot_header.bin
+          test -s scripts/repack_stock_boot.py
 
       - name: Build TWRP boot.img
         run: |
@@ -72,46 +77,23 @@ jobs:
           lunch twrp_helio_30-eng
           mka bootimage -j"$(nproc)"
 
-      - name: Match stock boot header (second_addr = 0)
+      - name: Repack TWRP ramdisk into stock boot image and verify byte-for-byte
         run: |
-          python3 - <<'PY'
-          import gzip, os, struct
-          p = os.path.expandvars("$TWRP_DIR/out/target/product/helio_30/boot.img")
-          d = bytearray(open(p, "rb").read())
-          assert d[:8] == b"ANDROID!", "boot.img magic missing"
-          # Stock boot.img has second_addr = 0; mkbootimg writes base+second_offset.
-          d[28:32] = struct.pack("<I", 0)
-          open(p, "wb").write(d)
-          vals = struct.unpack("<10I", d[8:48])
-          kernel_addr, ramdisk_addr, second_addr, tags_addr, pagesize, hv = (
-              vals[1], vals[3], vals[5], vals[6], vals[7], vals[8])
-          dtb_size, dtb_addr = struct.unpack("<IQ", d[1648:1660])
-          print("header_version", hv, "pagesize", pagesize)
-          print("kernel_addr", hex(kernel_addr), "ramdisk_addr", hex(ramdisk_addr))
-          print("tags_addr", hex(tags_addr), "dtb_addr", hex(dtb_addr), "dtb_size", dtb_size)
-          assert hv == 2
-          assert kernel_addr == 0x40080000
-          assert ramdisk_addr == 0x55000000
-          assert second_addr == 0
-          assert tags_addr == 0x54000000
-          assert dtb_addr == 0x54000000
-          assert dtb_size == 112245
-          ks, rs = vals[0], vals[2]
-          rstart = ((pagesize + ks + pagesize - 1) // pagesize) * pagesize
-          ramdisk = d[rstart:rstart + rs]
-          raw = gzip.decompress(ramdisk) if ramdisk[:2] == b"\x1f\x8b" else ramdisk
-          assert b"prep_helio30_decrypt.sh" in raw, "prep script missing from ramdisk"
-          assert b"twrp.decrypt.props_ready" in raw, "decrypt trigger missing from init rc"
-          assert b"ro.build.version.release=11" in raw, "stock Android 11 default missing"
-          print("ramdisk ok: prep script, decrypt trigger and stock A11 defaults present")
-          PY
+          DEVICE="$TWRP_DIR/device/symphony/helio_30"
+          OUT="$TWRP_DIR/out/target/product/helio_30"
+          cp "$OUT/boot.img" "$OUT/boot-twrp-built.img"
+          python3 "$DEVICE/scripts/repack_stock_boot.py" \
+            --device-dir "$DEVICE" \
+            --built-boot "$OUT/boot-twrp-built.img" \
+            --out "$OUT/boot.img"
 
-      - name: Check image fits the boot partition
+      - name: Check image matches stock partition size
         run: |
           IMG="$TWRP_DIR/out/target/product/helio_30/boot.img"
           SIZE=$(stat -c %s "$IMG")
-          echo "boot.img = $SIZE bytes (limit $BOOT_PART_SIZE)"
-          [ "$SIZE" -le "$BOOT_PART_SIZE" ] || { echo "boot.img is larger than boot_a"; exit 1; }
+          echo "boot.img = $SIZE bytes (stock boot_a = $BOOT_PART_SIZE)"
+          [ "$SIZE" -eq "$BOOT_PART_SIZE" ] || { echo "boot.img size does not match stock boot.img"; exit 1; }
+          sha256sum "$IMG"
 
       - name: Upload Built TWRP Image
         uses: actions/upload-artifact@v4
@@ -119,3 +101,29 @@ jobs:
           name: TWRP-helio_30-boot
           path: /home/runner/twrp/out/target/product/helio_30/boot.img
           if-no-files-found: error
+
+      - name: Publish boot.img to GitHub Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          OUT="$TWRP_DIR/out/target/product/helio_30"
+          ASSET="$OUT/TWRP-helio_30-boot.img"
+          cp "$OUT/boot.img" "$ASSET"
+          SIZE=$(stat -c %s "$ASSET")
+          SHA=$(sha256sum "$ASSET" | cut -d' ' -f1)
+          TAG="twrp-helio30-${GITHUB_RUN_NUMBER}"
+          NOTES=$(cat <<EOF
+          TWRP boot image for Symphony Helio 30 (helio_30 / MT6771).
+
+          - Starts from the stock Android 11 boot.img from the firmware.
+          - Stock boot header, kernel, DTB and first-stage files are kept unchanged.
+          - Recovery ramdisk is TWRP, with prep_helio30_decrypt.sh for /data decryption on any installed Android.
+          - Image size: ${SIZE} bytes (same as stock boot_a partition image).
+          - SHA256: ${SHA}
+          EOF
+          )
+          gh release create "$TAG" "$ASSET" \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --title "TWRP Helio 30 - build ${GITHUB_RUN_NUMBER}" \
+            --notes "$NOTES"
