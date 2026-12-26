@@ -65,7 +65,6 @@ jobs:
           grep -q "service prep-helio30-decrypt" recovery/root/init.recovery.mt6771.rc
           grep -q "twrp.decrypt.props_ready" recovery/root/init.recovery.mt6771.rc
           test -s recovery/root/system/bin/prep_helio30_decrypt.sh
-          test -s prebuilt/stock_boot_header.bin
           test -s scripts/repack_stock_boot.py
 
       - name: Build TWRP boot.img

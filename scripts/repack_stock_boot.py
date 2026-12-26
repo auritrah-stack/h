@@ -11,17 +11,24 @@ The output image is padded with zeros to the stock boot_a partition size
 """
 
 import argparse
+import base64
 import gzip
 import hashlib
 import os
 import struct
 import sys
+import zlib
 
 PAGE_SIZE = 2048
 BOOT_PART_SIZE = 33554432
 
 # Stock Symphony Helio 30 firmware boot.img values (from fw/stock/boot.img).
 STOCK_HEADER_SHA256 = "40c1ef201c539dda0e434802948e43258a10e92ceb08c0133223afd7bd4adb27"
+# zlib-compressed first 2048 bytes of the stock boot.img header.
+STOCK_HEADER_Z = (
+    "eNpz9HMJ8vd0USyfN5uBgYHDwePjfiDNEMqAACEMHAwMTEBGKSODGAMaSMrPL8kvKLE1Mwk21jE28jPSMTPxM1JIKs3MSSlLLMp"
+    "MzCuxLS1OLWIYBcMSqDycyhXHG3zbmnFT4E9G64ufFmXbj4bKKBgFowAd1LAB65BtjJA6ZRQMCgAAuWofkA=="
+)
 STOCK_KERNEL_SHA256 = "d282ee407470ae84a2f4316476ac125d31429df6157ea4366c7af7305c032014"
 STOCK_DTB_SHA256 = "2e86ecc8e017d5e6e2b4a91b3569a5ce4239f2e0b3a1475361dc1571e492358d"
 STOCK_KERNEL_SIZE = 10198647
@@ -171,14 +178,14 @@ def main():
     args = ap.parse_args()
 
     pre = os.path.join(args.device_dir, "prebuilt")
-    stock_header = open(os.path.join(pre, "stock_boot_header.bin"), "rb").read()
+    stock_header = zlib.decompress(base64.b64decode(STOCK_HEADER_Z))
     kernel = open(os.path.join(pre, "kernel"), "rb").read()
     dtb = open(os.path.join(pre, "dtb.img"), "rb").read()
 
     if len(stock_header) != PAGE_SIZE:
-        die("stock_boot_header.bin must be exactly %d bytes" % PAGE_SIZE)
+        die("embedded stock header must be exactly %d bytes" % PAGE_SIZE)
     if sha256(stock_header) != STOCK_HEADER_SHA256:
-        die("stock_boot_header.bin does not match the stock boot.img header")
+        die("embedded stock header does not match the stock boot.img header")
     if sha256(kernel) != STOCK_KERNEL_SHA256 or len(kernel) != STOCK_KERNEL_SIZE:
         die("prebuilt kernel does not match the stock boot.img kernel")
     if sha256(dtb) != STOCK_DTB_SHA256 or len(dtb) != STOCK_DTB_SIZE:
