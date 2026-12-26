@@ -27,11 +27,11 @@ PRODUCT_COPY_FILES += \
 # First-stage ramdisk from the stock boot.img. On a normal power-on the bootloader passes
 # androidboot.force_normal_boot=1 and init uses /first_stage_ramdisk (fstab + AVB keys + e2fsck)
 # to mount system/vendor/product and continue into Android. Without it, normal boot loops.
-# The q/r/s-gsi.avbpubkey files are installed by the build system (gsi_keys.mk), so copy
-# only the stock fstab and e2fsck here to avoid overriding those targets.
+# The q/r/s-gsi.avbpubkey files and e2fsck are already installed by the TWRP build
+# system into first_stage_ramdisk, so copy only the stock fstab here to avoid
+# overriding those build targets.
 PRODUCT_COPY_FILES += \
-    $(LOCAL_PATH)/recovery/root/first_stage_ramdisk/fstab.mt6771:$(TARGET_COPY_OUT_RECOVERY)/root/first_stage_ramdisk/fstab.mt6771 \
-    $(LOCAL_PATH)/recovery/root/first_stage_ramdisk/system/bin/e2fsck:$(TARGET_COPY_OUT_RECOVERY)/root/first_stage_ramdisk/system/bin/e2fsck
+    $(LOCAL_PATH)/recovery/root/first_stage_ramdisk/fstab.mt6771:$(TARGET_COPY_OUT_RECOVERY)/root/first_stage_ramdisk/fstab.mt6771
 
 # Copy extracted Beanpod TEE / Keymaster / Gatekeeper blobs & vintf manifest
 PRODUCT_COPY_FILES += $(call find-copy-subdir-files,*,$(LOCAL_PATH)/recovery/root/vendor,$(TARGET_COPY_OUT_RECOVERY)/root/vendor)
