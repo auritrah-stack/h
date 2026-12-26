@@ -92,11 +92,15 @@ TW_INCLUDE_CRYPTO := true
 TW_INCLUDE_CRYPTO_FBE := true
 TW_INCLUDE_FBE_METADATA_DECRYPT := true
 TW_USE_FSCRYPT_POLICY := 2
-# Installed system is an Android 14 GSI on an Android 11 vendor, so keystore keys carry OS version 14
-PLATFORM_SECURITY_PATCH := 2099-12-31
-VENDOR_SECURITY_PATCH := 2099-12-31
-PLATFORM_VERSION := 14.0.0
+# The boot image base is stock Android 11 (stock kernel, dtb, vendor blobs and
+# first-stage ramdisk). These values are the stock A11 defaults. At boot,
+# prep_helio30_decrypt.sh reads the installed system/vendor build.prop and sets
+# the live version and patch levels before Keymaster starts, so one boot.img
+# works with stock Android 11 or any Android GSI (for example Android 13).
+PLATFORM_VERSION := 11
 PLATFORM_VERSION_LAST_STABLE := $(PLATFORM_VERSION)
+PLATFORM_SECURITY_PATCH := 2023-05-05
+VENDOR_SECURITY_PATCH := $(PLATFORM_SECURITY_PATCH)
 
 # TWRP Extra Tools (REPACKTOOLS / EXTRA_LANGUAGES removed: boot_a only has ~23 MB for a gzip ramdisk)
 TW_INCLUDE_RESETPROP := true

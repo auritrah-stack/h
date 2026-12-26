@@ -38,6 +38,16 @@ on fs
 
     install_keyring
 
+# Read the installed system/vendor version and security patch before the TEE
+# stack starts. This lets the same stock-A11-based boot.img decrypt /data on
+# any Android version (stock Android 11, Android 13 GSI, and so on).
+service prep-helio30-decrypt /system/bin/sh /system/bin/prep_helio30_decrypt.sh
+    user root
+    group root
+    oneshot
+    disabled
+    seclabel u:r:recovery:s0
+
 service teei_daemon /vendor/bin/teei_daemon
     class core
     user root
@@ -60,6 +70,9 @@ service gatekeeper-1-0 /vendor/bin/hw/android.hardware.gatekeeper@1.0-service
     seclabel u:r:recovery:s0
 
 on property:hwservicemanager.ready=true
+    start prep-helio30-decrypt
+
+on property:twrp.decrypt.props_ready=true
     start teei_daemon
     start keymaster-4-0-beanpod
     start gatekeeper-1-0
