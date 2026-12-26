@@ -17,13 +17,14 @@ jobs:
     timeout-minutes: 360
     env:
       TWRP_DIR: /home/runner/twrp
-      BOOT_PART_SIZE: 33554432   # boot_a = sdc29 = 32768 KiB
+      BOOT_PART_SIZE: 33554432   # boot_a = 0x2000000 (scatter)
+
     steps:
       - name: Maximize Free Disk Space
         run: |
           sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL /usr/local/share/boost /usr/share/swift
           sudo apt-get update
-          sudo apt-get install -y bc bison build-essential ccache curl flex g++-multilib gcc-multilib git gnupg gperf imagemagick lib32ncurses5-dev lib32readline-dev lib32z1-dev liblz4-tool libncurses5 libncurses5-dev libsdl1.2-dev libssl-dev libxml2 libxml2-utils lzop pngcrush rsync schedtool squashfs-tools xsltproc zip zlib1g-dev python3 python-is-python3 repo
+          sudo apt-get install -y bc bison build-essential curl flex g++-multilib gcc-multilib git gnupg gperf imagemagick lib32ncurses5-dev lib32readline-dev lib32z1-dev liblz4-tool libncurses5 libncurses5-dev libsdl1.2-dev libssl-dev libxml2 libxml2-utils lzop pngcrush rsync schedtool squashfs-tools xsltproc zip zlib1g-dev python3 python-is-python3 repo
           df -h /
 
       - name: Checkout Device Tree
@@ -42,32 +43,53 @@ jobs:
         run: |
           mkdir -p "$TWRP_DIR/device/symphony/helio_30"
           rsync -a --exclude='.git' --exclude='.github' "$GITHUB_WORKSPACE"/ "$TWRP_DIR/device/symphony/helio_30/"
-          grep -n "SECOND_OFFSET" "$TWRP_DIR/device/symphony/helio_30/BoardConfig.mk" && exit 1 || true
+
+      - name: Verify Stock Offsets and Partition Sizes
+        run: |
+          cd "$TWRP_DIR/device/symphony/helio_30"
+          grep -q "BOARD_BOOT_HEADER_VERSION := 2" BoardConfig.mk
+          grep -q "BOARD_KERNEL_BASE := 0x40078000" BoardConfig.mk
+          grep -q "BOARD_KERNEL_OFFSET := 0x00008000" BoardConfig.mk
+          grep -q "BOARD_RAMDISK_OFFSET := 0x14f88000" BoardConfig.mk
+          grep -q "BOARD_TAGS_OFFSET := 0x13f88000" BoardConfig.mk
+          grep -q "BOARD_DTB_OFFSET := 0x13f88000" BoardConfig.mk
+          grep -q "BOARD_BOOTIMAGE_PARTITION_SIZE := 33554432" BoardConfig.mk
+          grep -q "BOARD_SUPER_PARTITION_SIZE := 6442450944" BoardConfig.mk
+          grep -q "BOARD_MAIN_SIZE := 6440353792" BoardConfig.mk
 
       - name: Build TWRP boot.img
         run: |
           cd "$TWRP_DIR"
           export ALLOW_MISSING_DEPENDENCIES=true
           export LC_ALL=C
-          export USE_CCACHE=1
-          export CCACHE_EXEC=/usr/bin/ccache
-          ccache -M 10G
           source build/envsetup.sh
           lunch twrp_helio_30-eng
           mka bootimage -j"$(nproc)"
 
-      - name: Match stock header (second_addr = 0)
+      - name: Match stock boot header (second_addr = 0)
         run: |
           python3 - <<'PY'
           import os, struct
           p = os.path.expandvars("$TWRP_DIR/out/target/product/helio_30/boot.img")
           d = bytearray(open(p, "rb").read())
-          assert d[:8] == b"ANDROID!"
-          # stock boot.img has second_addr = 0; mkbootimg cannot express that with an offset
+          assert d[:8] == b"ANDROID!", "boot.img magic missing"
+          # Stock boot.img has second_addr = 0; mkbootimg writes base+second_offset.
           d[28:32] = struct.pack("<I", 0)
           open(p, "wb").write(d)
-          hv = struct.unpack("<I", d[40:44])[0]
-          print("header_version", hv, "kernel_addr", hex(struct.unpack("<I", d[12:16])[0]), "ramdisk_addr", hex(struct.unpack("<I", d[20:24])[0]))
+          vals = struct.unpack("<10I", d[8:48])
+          kernel_addr, ramdisk_addr, second_addr, tags_addr, pagesize, hv = (
+              vals[1], vals[3], vals[5], vals[6], vals[7], vals[8])
+          dtb_size, dtb_addr = struct.unpack("<IQ", d[1648:1660])
+          print("header_version", hv, "pagesize", pagesize)
+          print("kernel_addr", hex(kernel_addr), "ramdisk_addr", hex(ramdisk_addr))
+          print("tags_addr", hex(tags_addr), "dtb_addr", hex(dtb_addr), "dtb_size", dtb_size)
+          assert hv == 2
+          assert kernel_addr == 0x40080000
+          assert ramdisk_addr == 0x55000000
+          assert second_addr == 0
+          assert tags_addr == 0x54000000
+          assert dtb_addr == 0x54000000
+          assert dtb_size == 112245
           PY
 
       - name: Check image fits the boot partition

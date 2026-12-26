@@ -44,7 +44,8 @@ BOARD_DTBOIMG_PARTITION_SIZE := 8388608
 # Dynamic / Super Partitions (sdc49)
 BOARD_SUPER_PARTITION_SIZE := 6442450944
 BOARD_SUPER_PARTITION_GROUPS := main
-BOARD_MAIN_SIZE := 6438256640
+# Stock super metadata (main_a/main_b groups) reserves 2 MiB for LP metadata
+BOARD_MAIN_SIZE := 6440353792
 BOARD_MAIN_PARTITION_LIST := system vendor product
 
 # Virtual A/B & Recovery-as-Boot
