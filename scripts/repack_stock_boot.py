@@ -2,9 +2,11 @@
 """Repack the TWRP ramdisk into the stock Helio 30 boot image layout.
 
 The stock boot.img header (first 2048 bytes), the stock kernel and the stock
-DTB are kept byte-for-byte. Only the ramdisk section changes, so ramdisk_size
-in the header is updated to the new gzip ramdisk size. Every other header
-field (addresses, cmdline, os_version, id, dtb_size, ...) stays as in stock.
+DTB are kept byte-for-byte, apart from ramdisk_size and the section ID digest.
+The ramdisk section changes, so ramdisk_size in the header is updated to the
+new gzip ramdisk size, and the header id field is recomputed over the new
+sections with the same SHA-1 algorithm that mkbootimg uses. Every other header
+field (addresses, cmdline, os_version, dtb_size, ...) stays as in stock.
 
 The output image is padded with zeros to the stock boot_a partition size
 (33554432 bytes), like the original firmware boot.img.
@@ -49,6 +51,7 @@ STOCK_HEADER_FIELDS = {
     "pagesize": PAGE_SIZE,
     "header_version": 2,
     "os_version": 369099125,  # Android 11, security patch 2023-05
+    "recovery_dtbo_size": 0,
     "dtb_addr": 0x54000000,
 }
 STOCK_CMDLINE = b"bootopt=64S3,32N2,64N2 buildvariant=user"
@@ -70,6 +73,20 @@ def align(n, page=PAGE_SIZE):
 
 def sha256(data):
     return hashlib.sha256(data).hexdigest()
+
+
+def compute_boot_id(kernel, ramdisk, second, recovery_dtbo, dtb):
+    """Return the 32-byte boot header v2 id field (SHA-1, zero padded).
+
+    mkbootimg hashes each section followed by its 32-bit little-endian size:
+    kernel, ramdisk, second, recovery_dtbo, dtb. The first 20 bytes hold the
+    SHA-1 digest and the remaining 12 bytes are zero.
+    """
+    digest = hashlib.sha1()
+    for section in (kernel, ramdisk, second, recovery_dtbo, dtb):
+        digest.update(section)
+        digest.update(struct.pack("<I", len(section)))
+    return digest.digest() + b"\x00" * 12
 
 
 def die(msg):
@@ -97,6 +114,7 @@ def parse_boot_header(data):
     hdr["cmdline"] = data[64:64 + 512].rstrip(b"\0")
     hdr["id"] = data[576:608]
     hdr["extra_cmdline"] = data[608:608 + 1024].rstrip(b"\0")
+    hdr["recovery_dtbo_size"] = struct.unpack("<I", data[1632:1636])[0]
     hdr["dtb_size"] = struct.unpack("<I", data[1648:1652])[0]
     hdr["dtb_addr"] = struct.unpack("<Q", data[1652:1660])[0]
     return hdr
@@ -196,7 +214,6 @@ PRUNE_TIER1 = {
     "ramdisk-files.sha256sum",
 }
 PRUNE_TIER2 = {
-    "system/bin/update_engine_sideload",
     "system/bin/exfat-fuse",
     "system/bin/mkexfatfs",
     "system/bin/fsck.exfat",
@@ -217,10 +234,7 @@ PRUNE_TIER2 = {
     "system/bin/bu",
     "system/bin/simg2img",
     "system/bin/ozip_decrypt",
-    "system/bin/fastbootd",
     "system/bin/keystore_cli_v2",
-    "system/lib64/hw/android.hardware.fastboot@1.0-impl-mtk.so",
-    "system/lib64/hw/android.hardware.fastboot@1.1-impl-mock.so",
     "system/lib64/libsoftkeymasterdevice.so",
     "system/lib64/libgatekeeper.so",
     "system/lib64/libasyncio.so",
@@ -350,9 +364,11 @@ def main():
     if len(ramdisk) == 0:
         die("empty ramdisk")
     new_header = bytearray(stock_header)
-    # Only ramdisk_size changes in the header. The stock bytes for every other
-    # field (including second_addr and id) stay untouched.
+    # Only ramdisk_size and the section ID change in the header. The stock
+    # bytes for every other field (including second_addr) stay untouched.
     struct.pack_into("<I", new_header, 16, len(ramdisk))
+    expected_id = compute_boot_id(kernel, ramdisk, b"", b"", dtb)
+    new_header[576:608] = expected_id
 
     kernel_off = PAGE_SIZE
     ramdisk_off = kernel_off + align(len(kernel))
@@ -375,8 +391,8 @@ def main():
         die("output size %d != stock partition size %d" % (len(final), BOOT_PART_SIZE))
     final_hdr = parse_boot_header(final)
     header_diff = [i for i in range(PAGE_SIZE) if final[i] != stock_header[i]]
-    if any(not (16 <= i < 20) for i in header_diff):
-        die("header changed outside ramdisk_size: %r" % header_diff[:20])
+    if any(not ((16 <= i < 20) or (576 <= i < 608)) for i in header_diff):
+        die("header changed outside ramdisk_size and id: %r" % header_diff[:20])
     if final_hdr["ramdisk_size"] != len(ramdisk):
         die("ramdisk_size not updated")
     for key in STOCK_HEADER_FIELDS:
@@ -386,8 +402,8 @@ def main():
             die("header field %s changed" % key)
     if final_hdr["dtb_addr"] != stock_hdr["dtb_addr"] or final_hdr["dtb_size"] != stock_hdr["dtb_size"]:
         die("dtb header fields changed")
-    if final_hdr["id"] != stock_hdr["id"]:
-        die("stock header id changed")
+    if final_hdr["id"] != expected_id:
+        die("boot header id is not updated for the new ramdisk")
     fk_off = PAGE_SIZE
     fr_off = fk_off + align(final_hdr["kernel_size"])
     fd_off = fr_off + align(final_hdr["ramdisk_size"])
@@ -403,7 +419,7 @@ def main():
         die("non-zero kernel padding")
     if len(ramdisk) > LK_RAMDISK_MAX_SIZE:
         die("ramdisk %d > MT6771 LK limit %d" % (len(ramdisk), LK_RAMDISK_MAX_SIZE))
-    print("repack OK: stock header bytes changed only at offsets %r (ramdisk_size)" % header_diff)
+    print("repack OK: stock header bytes changed only at offsets %r (ramdisk_size, id)" % header_diff)
     print("LK limit OK: ramdisk %d <= %d bytes" % (len(ramdisk), LK_RAMDISK_MAX_SIZE))
     print("layout: kernel %d..%d, ramdisk %d..%d, dtb %d..%d, image %d bytes" % (
         kernel_off, kernel_off + len(kernel),
