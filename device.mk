@@ -24,6 +24,11 @@ PRODUCT_COPY_FILES += \
 PRODUCT_COPY_FILES += \
     $(LOCAL_PATH)/recovery/root/system/bin/prep_helio30_decrypt.sh:$(TARGET_COPY_OUT_RECOVERY)/root/system/bin/prep_helio30_decrypt.sh
 
+# Stock mke2fs.conf: TWRP ramdisk has mke2fs but not this config file, so formatting
+# ext4 partitions (Format Data) used incomplete defaults.
+PRODUCT_COPY_FILES += \
+    $(LOCAL_PATH)/recovery/root/system/etc/mke2fs.conf:$(TARGET_COPY_OUT_RECOVERY)/root/system/etc/mke2fs.conf
+
 # MTK boot-control / fastboot HAL impls and mtk_plpath_utils, taken from the stock boot.img recovery ramdisk
 PRODUCT_COPY_FILES += \
     $(LOCAL_PATH)/recovery/root/system/bin/mtk_plpath_utils:$(TARGET_COPY_OUT_RECOVERY)/root/system/bin/mtk_plpath_utils \

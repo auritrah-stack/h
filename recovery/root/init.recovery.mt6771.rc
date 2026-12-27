@@ -26,15 +26,52 @@ on post-fs
 on fs
     # stock recovery value, keeps the USB controller in SDP mode instead of charging-only
     write /sys/class/udc/musb-hdrc/device/cmode 2
-    wait /dev/block/platform/bootdevice
+    wait /dev/block/platform/bootdevice 5
     symlink /dev/block/platform/bootdevice /dev/block/bootdevice
+    wait /dev/block/platform/bootdevice/by-name/persist 5
 
+    # /mnt/vendor did not exist in the ramdisk, so the old mkdir/mount lines failed.
+    mkdir /mnt/vendor 0771 system system
     mkdir /mnt/vendor/persist 0771 system system
     mount ext4 /dev/block/platform/bootdevice/by-name/persist /mnt/vendor/persist noatime nosuid nodev noauto_da_alloc commit=1 nodelalloc
+    chown system system /mnt/vendor/persist
+    chmod 0771 /mnt/vendor/persist
+    mkdir /mnt/vendor/persist/rpmb 0771 system system
+    chown system system /mnt/vendor/persist/rpmb
+    chmod 0771 /mnt/vendor/persist/rpmb
+
     mkdir /mnt/vendor/protect_f 0771 system system
     mount ext4 /dev/block/platform/bootdevice/by-name/protect1 /mnt/vendor/protect_f noatime nosuid nodev noauto_da_alloc commit=1 nodelalloc
     mkdir /mnt/vendor/protect_s 0771 system system
     mount ext4 /dev/block/platform/bootdevice/by-name/protect2 /mnt/vendor/protect_s noatime nosuid nodev noauto_da_alloc commit=1 nodelalloc
+
+    # Same RPMB fallback directories as stock vendor microtrust.rc.
+    mkdir /persist 0771 system system
+    mkdir /persist/rpmb 0771 system system
+    chown system system /persist
+    chmod 0771 /persist
+    chown system system /persist/rpmb
+    chmod 0771 /persist/rpmb
+    mkdir /vendor/persist 0771 system system
+    mkdir /vendor/persist/rpmb 0771 system system
+    chown system system /vendor/persist
+    chmod 0771 /vendor/persist
+    chown system system /vendor/persist/rpmb
+    chmod 0771 /vendor/persist/rpmb
+
+    # Same TEE device node ownership and modes as stock vendor microtrust.rc.
+    chmod 0660 /dev/teei_client
+    chown system system /dev/teei_client
+    chmod 0660 /dev/teei_config
+    chown system system /dev/teei_config
+    chmod 0666 /dev/isee_tee0
+    chown system drmrpc /dev/isee_tee0
+    chmod 0660 /dev/tz_vfs
+    chown system system /dev/tz_vfs
+    chmod 0660 /dev/rpmb0
+    chown system system /dev/rpmb0
+    chmod 0660 /dev/ut_keymaster
+    chown system drmrpc /dev/ut_keymaster
 
     install_keyring
 
