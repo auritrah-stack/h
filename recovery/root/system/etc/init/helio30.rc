@@ -1,0 +1,16 @@
+# Loaded automatically by init from /system/etc/init.
+service helio30-bootlog /system/bin/sh /system/bin/helio30_bootlog.sh
+    user root
+    group root
+    oneshot
+    disabled
+    seclabel u:r:recovery:s0
+
+on fs
+    start helio30-bootlog
+
+# These HALs are declared in the VINTF manifest but are "disabled" services,
+# so nothing starts them and a client can block waiting for them.
+on property:hwservicemanager.ready=true
+    start boot-hal-1-1
+    start health-hal-2-1

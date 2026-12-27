@@ -24,6 +24,11 @@ PRODUCT_COPY_FILES += \
 PRODUCT_COPY_FILES += \
     $(LOCAL_PATH)/recovery/root/system/bin/prep_helio30_decrypt.sh:$(TARGET_COPY_OUT_RECOVERY)/root/system/bin/prep_helio30_decrypt.sh
 
+# Boot logger (writes /metadata/twrp-logs) and HAL start triggers
+PRODUCT_COPY_FILES += \
+    $(LOCAL_PATH)/recovery/root/system/bin/helio30_bootlog.sh:$(TARGET_COPY_OUT_RECOVERY)/root/system/bin/helio30_bootlog.sh \
+    $(LOCAL_PATH)/recovery/root/system/etc/init/helio30.rc:$(TARGET_COPY_OUT_RECOVERY)/root/system/etc/init/helio30.rc
+
 # MTK boot-control / fastboot HAL impls and mtk_plpath_utils, taken from the stock boot.img recovery ramdisk
 PRODUCT_COPY_FILES += \
     $(LOCAL_PATH)/recovery/root/system/bin/mtk_plpath_utils:$(TARGET_COPY_OUT_RECOVERY)/root/system/bin/mtk_plpath_utils \
