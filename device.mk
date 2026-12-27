@@ -24,11 +24,6 @@ PRODUCT_COPY_FILES += \
 PRODUCT_COPY_FILES += \
     $(LOCAL_PATH)/recovery/root/system/bin/prep_helio30_decrypt.sh:$(TARGET_COPY_OUT_RECOVERY)/root/system/bin/prep_helio30_decrypt.sh
 
-# Stock mke2fs.conf: TWRP ramdisk has mke2fs but not this config file, so formatting
-# ext4 partitions (Format Data) used incomplete defaults.
-PRODUCT_COPY_FILES += \
-    $(LOCAL_PATH)/recovery/root/system/etc/mke2fs.conf:$(TARGET_COPY_OUT_RECOVERY)/root/system/etc/mke2fs.conf
-
 # MTK boot-control / fastboot HAL impls and mtk_plpath_utils, taken from the stock boot.img recovery ramdisk
 PRODUCT_COPY_FILES += \
     $(LOCAL_PATH)/recovery/root/system/bin/mtk_plpath_utils:$(TARGET_COPY_OUT_RECOVERY)/root/system/bin/mtk_plpath_utils \
@@ -47,13 +42,15 @@ PRODUCT_COPY_FILES += \
 # Copy extracted Beanpod TEE / Keymaster / Gatekeeper blobs & vintf manifest
 PRODUCT_COPY_FILES += $(call find-copy-subdir-files,*,$(LOCAL_PATH)/recovery/root/vendor,$(TARGET_COPY_OUT_RECOVERY)/root/vendor)
 
-# Dynamic Partitions & Bootctrl HALs
+# Dynamic Partitions & Bootctrl HALs. mke2fs.conf is a TWRP module that is not
+# a bootimage dependency by default, so name it here to install the stock config.
 PRODUCT_PACKAGES += \
     android.hardware.boot@1.1-impl \
     android.hardware.boot@1.1-impl.recovery \
     android.hardware.boot@1.1-service \
     android.hardware.fastboot@1.1-impl-mock \
-    fastbootd
+    fastbootd \
+    mke2fs.conf
 
 # HIDL libraries the Beanpod keymaster/gatekeeper blobs link against
 TARGET_RECOVERY_DEVICE_MODULES += \
