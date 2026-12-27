@@ -5,11 +5,11 @@ on:
     inputs:
       branch:
         description: "TWRP minimal manifest branch"
-        default: "twrp-12.1"
+        default: "twrp-11"
         type: choice
         options:
-          - twrp-12.1
           - twrp-11
+          - twrp-12.1
 
 permissions:
   contents: write
@@ -62,6 +62,9 @@ jobs:
           grep -q "PLATFORM_VERSION := 11" BoardConfig.mk
           grep -q "PLATFORM_SECURITY_PATCH := 2023-05-05" BoardConfig.mk
           grep -q "VENDOR_SECURITY_PATCH := \$(PLATFORM_SECURITY_PATCH)" BoardConfig.mk
+          grep -q "TW_EXCLUDE_BASH := true" BoardConfig.mk
+          grep -q "TW_EXCLUDE_LIBXML2 := true" BoardConfig.mk
+          grep -q "LK_RAMDISK_MAX_SIZE = 0x1000000" scripts/repack_stock_boot.py
           grep -q "service prep-helio30-decrypt" recovery/root/init.recovery.mt6771.rc
           grep -q "twrp.decrypt.props_ready" recovery/root/init.recovery.mt6771.rc
           test -s recovery/root/system/bin/prep_helio30_decrypt.sh
@@ -117,6 +120,7 @@ jobs:
           - Starts from the stock Android 11 boot.img from the firmware.
           - Stock boot header, kernel, DTB and first-stage files are kept unchanged.
           - Recovery ramdisk is TWRP, with prep_helio30_decrypt.sh for /data decryption on any installed Android.
+          - The gzip ramdisk stays at or below 16 MiB, the MT6771 LK ramdisk limit.
           - Image size: ${SIZE} bytes (same as stock boot_a partition image).
           - SHA256: ${SHA}
           EOF

@@ -102,13 +102,21 @@ PLATFORM_VERSION_LAST_STABLE := $(PLATFORM_VERSION)
 PLATFORM_SECURITY_PATCH := 2023-05-05
 VENDOR_SECURITY_PATCH := $(PLATFORM_SECURITY_PATCH)
 
-# TWRP Extra Tools (REPACKTOOLS / EXTRA_LANGUAGES removed: boot_a only has ~23 MB for a gzip ramdisk)
+# TWRP Extra Tools
 TW_INCLUDE_RESETPROP := true
 TW_INCLUDE_LIBRESETPROP := true
 
-# Size reduction (boot_a is 32 MiB and the kernel only accepts a gzip ramdisk)
+# Size reduction: MT6771 LK copies the ramdisk to 0x55000000 and LK itself is
+# at 0x56000000 (LK_RAMDISK_MAX_SIZE = 16 MiB). A bigger ramdisk overwrites LK
+# and the phone reboots in a loop, so keep optional parts out.
 TW_EXCLUDE_TWRPAPP := true
 TW_EXCLUDE_PYTHON := true
 TW_EXCLUDE_NANO := true
+TW_EXCLUDE_BASH := true
+TW_EXCLUDE_TZDATA := true
+TW_EXCLUDE_LIBXML2 := true
+TW_EXCLUDE_ZIP := true
+TW_EXCLUDE_LPDUMP := true
+TW_EXCLUDE_LPTOOLS := true
 TW_INCLUDE_NTFS_3G := false
 TW_INCLUDE_FUSE_EXFAT := false

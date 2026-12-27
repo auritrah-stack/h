@@ -8,6 +8,11 @@ field (addresses, cmdline, os_version, id, dtb_size, ...) stays as in stock.
 
 The output image is padded with zeros to the stock boot_a partition size
 (33554432 bytes), like the original firmware boot.img.
+
+The MT6771 LK bootloader copies the ramdisk to 0x55000000 and LK itself runs
+at 0x56000000. LK_RAMDISK_MAX_SIZE is therefore 16 MiB (0x1000000). A larger
+ramdisk overwrites LK and the phone reboots in a loop. Optional files are
+pruned when needed so the gzip ramdisk always fits that window.
 """
 
 import argparse
@@ -21,6 +26,8 @@ import zlib
 
 PAGE_SIZE = 2048
 BOOT_PART_SIZE = 33554432
+# MT6771 memory_layout.h: LK_RAMDISK_BASE 0x55000000, LK_RAMDISK_MAX_SIZE 16 MiB.
+LK_RAMDISK_MAX_SIZE = 0x1000000
 
 # Stock Symphony Helio 30 firmware boot.img values (from fw/stock/boot.img).
 STOCK_HEADER_SHA256 = "40c1ef201c539dda0e434802948e43258a10e92ceb08c0133223afd7bd4adb27"
@@ -170,6 +177,131 @@ def check_ramdisk(ramdisk):
     print("ramdisk: gzip %d bytes, cpio %d bytes, %d entries" % (len(ramdisk), len(raw), len(entries)))
 
 
+# Optional files that are not needed to boot TWRP. They are removed only if the
+# gzip ramdisk is larger than the MT6771 LK 16 MiB ramdisk window.
+PRUNE_TIER1 = {
+    "system/bin/bash",
+    "system/bin/bash_twrp-timestamp",
+    "system/lib64/libncurses.so",
+    "system/lib64/libxml2.so",
+    "system/lib64/libclang_rt.ubsan_standalone-aarch64-android.so",
+    "system/usr/share/zoneinfo/tzdata",
+    "system/usr/share/zoneinfo/tzdata_twrp-timestamp",
+    "system/bin/zip",
+    "system/bin/ziptool",
+    "system/bin/unzip",
+    "system/bin/zipinfo",
+    "system/bin/magiskboot",
+    "ramdisk-files.txt",
+    "ramdisk-files.sha256sum",
+}
+PRUNE_TIER2 = {
+    "system/bin/update_engine_sideload",
+    "system/bin/exfat-fuse",
+    "system/bin/mkexfatfs",
+    "system/bin/fsck.exfat",
+    "system/bin/fatlabel",
+    "system/bin/fsck.fat",
+    "system/bin/mkfs.fat",
+    "system/lib64/libexfat_twrp.so",
+    "system/bin/sgdisk",
+    "system/bin/avbctl",
+    "system/bin/resize2fs",
+    "system/bin/tune2fs",
+    "system/bin/e2fsdroid",
+    "system/bin/vold_prepare_subdirs",
+    "system/bin/watchdogd",
+    "system/bin/dump_image",
+    "system/bin/flash_image",
+    "system/bin/erase_image",
+    "system/bin/bu",
+    "system/bin/simg2img",
+    "system/bin/ozip_decrypt",
+    "system/bin/fastbootd",
+    "system/bin/keystore_cli_v2",
+    "system/lib64/hw/android.hardware.fastboot@1.0-impl-mtk.so",
+    "system/lib64/hw/android.hardware.fastboot@1.1-impl-mock.so",
+    "system/lib64/libsoftkeymasterdevice.so",
+    "system/lib64/libgatekeeper.so",
+    "system/lib64/libasyncio.so",
+    "system/lib64/libfusesideload.so",
+    "system/lib64/libnetd_client.so",
+    "system/lib64/libutilscallstack.so",
+    "system/lib64/libext2_profile.so",
+    "system/lib64/libdiskconfig.so",
+    "system/lib64/libservices.so",
+    "system/lib64/libcppbor.so",
+}
+
+
+def prune_match(name, tier):
+    clean = name[2:] if name.startswith("./") else name
+    if tier == 1:
+        if clean in PRUNE_TIER1:
+            return True
+        if clean.startswith("twres/languages/") and clean != "twres/languages/en.xml":
+            return True
+    else:
+        if clean in PRUNE_TIER2:
+            return True
+        base = clean.rsplit("/", 1)[-1]
+        if "vibrator" in base:
+            return True
+    return False
+
+
+def prune_cpio(raw, tier):
+    """Remove matching entries from a newc cpio archive, keeping raw headers."""
+    out = []
+    removed = 0
+    off = 0
+    while off + 110 <= len(raw):
+        if raw[off:off + 6] not in (b"070701", b"070702"):
+            if off == len(raw):
+                break
+            die("bad cpio magic at offset %d" % off)
+        start = off
+        fields = [int(raw[off + 6 + i * 8:off + 6 + (i + 1) * 8], 16) for i in range(13)]
+        namesize = fields[11]
+        filesize = fields[6]
+        name = raw[off + 110:off + 110 + namesize - 1].decode("utf-8", "replace")
+        hdr_end = align(off + 110 + namesize, 4)
+        end = align(hdr_end + filesize, 4)
+        if end > len(raw):
+            die("truncated cpio entry " + name)
+        off = end
+        if name != "TRAILER!!!" and prune_match(name, tier):
+            removed += 1
+            continue
+        out.append(raw[start:end])
+        if name == "TRAILER!!!":
+            break
+    return b"".join(out), removed
+
+
+def fit_ramdisk(ramdisk):
+    def report():
+        if len(ramdisk) <= LK_RAMDISK_MAX_SIZE:
+            print("ramdisk size OK for MT6771 LK: %d <= %d bytes" % (len(ramdisk), LK_RAMDISK_MAX_SIZE))
+        else:
+            print("WARNING: ramdisk is %d bytes; MT6771 LK limit is %d bytes; pruning optional files" % (
+                len(ramdisk), LK_RAMDISK_MAX_SIZE))
+
+    report()
+    for tier in (1, 2):
+        if len(ramdisk) <= LK_RAMDISK_MAX_SIZE:
+            break
+        raw = gzip.decompress(ramdisk)
+        new_raw, removed = prune_cpio(raw, tier)
+        ramdisk = gzip.compress(new_raw, 9, mtime=0)
+        print("prune tier %d: removed %d entries; ramdisk now %d bytes" % (tier, removed, len(ramdisk)))
+    if len(ramdisk) > LK_RAMDISK_MAX_SIZE:
+        die("ramdisk is %d bytes, larger than MT6771 LK limit %d bytes even after pruning" % (
+            len(ramdisk), LK_RAMDISK_MAX_SIZE))
+    report()
+    return ramdisk
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--device-dir", required=True, help="device tree root (contains prebuilt/)")
@@ -209,6 +341,10 @@ def main():
     if sha256(built_dtb) != STOCK_DTB_SHA256:
         die("built boot.img dtb differs from the stock dtb")
     print("TWRP build sanity OK: kernel and dtb are the stock ones")
+    check_ramdisk(ramdisk)
+    ramdisk = fit_ramdisk(ramdisk)
+    # Check the ramdisk again after a possible prune, so stock first-stage files
+    # and decrypt markers are still present in the final image.
     check_ramdisk(ramdisk)
 
     if len(ramdisk) == 0:
@@ -265,7 +401,10 @@ def main():
         die("non-zero bytes in trailing padding")
     if any(final[fk_off + len(kernel):fr_off]):
         die("non-zero kernel padding")
+    if len(ramdisk) > LK_RAMDISK_MAX_SIZE:
+        die("ramdisk %d > MT6771 LK limit %d" % (len(ramdisk), LK_RAMDISK_MAX_SIZE))
     print("repack OK: stock header bytes changed only at offsets %r (ramdisk_size)" % header_diff)
+    print("LK limit OK: ramdisk %d <= %d bytes" % (len(ramdisk), LK_RAMDISK_MAX_SIZE))
     print("layout: kernel %d..%d, ramdisk %d..%d, dtb %d..%d, image %d bytes" % (
         kernel_off, kernel_off + len(kernel),
         ramdisk_off, ramdisk_off + len(ramdisk),
