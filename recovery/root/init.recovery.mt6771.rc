@@ -3,6 +3,12 @@ import /init.recovery.mt6771.usb.rc
 on early-init
     setprop ro.hardware.gatekeeper beanpod
     setprop ro.hardware.kmsetkey beanpod
+    # The stock MTK Android 11 fstab uses keydirectory= without a
+    # metadata_encryption= flag. That is the legacy dm-default-key format.
+    # Without this property TWRP 3.7 uses format v2 and fails metadata decrypt
+    # because metadata_encryption is empty.
+    setprop ro.crypto.dm_default_key.options_format.version 1
+    setprop ro.crypto.volume.filenames_mode aes-256-cts
 
 on init
     setprop sys.usb.configfs 1
@@ -29,6 +35,14 @@ on fs
     wait /dev/block/platform/bootdevice 5
     symlink /dev/block/platform/bootdevice /dev/block/bootdevice
     wait /dev/block/platform/bootdevice/by-name/persist 5
+    wait /dev/block/platform/bootdevice/by-name/super 5
+
+    # TWRP looks for the super partition at /dev/block/by-name/super.
+    # MTK ueventd normally makes this link, but add it here as a safe fallback.
+    mkdir /dev/block/by-name 0771 root root
+    symlink /dev/block/platform/bootdevice/by-name/super /dev/block/by-name/super
+    symlink /dev/block/platform/bootdevice/by-name/userdata /dev/block/by-name/userdata
+    symlink /dev/block/platform/bootdevice/by-name/md_udc /dev/block/by-name/md_udc
 
     # /mnt/vendor did not exist in the ramdisk, so the old mkdir/mount lines failed.
     mkdir /mnt/vendor 0771 system system
@@ -44,6 +58,15 @@ on fs
     mount ext4 /dev/block/platform/bootdevice/by-name/protect1 /mnt/vendor/protect_f noatime nosuid nodev noauto_da_alloc commit=1 nodelalloc
     mkdir /mnt/vendor/protect_s 0771 system system
     mount ext4 /dev/block/platform/bootdevice/by-name/protect2 /mnt/vendor/protect_s noatime nosuid nodev noauto_da_alloc commit=1 nodelalloc
+    mkdir /mnt/vendor/nvdata 0771 system system
+    mkdir /mnt/vendor/nvcfg 0771 system system
+
+    # Mount points for the remaining browsable partitions.
+    mkdir /metadata 0771 system system
+    mkdir /nvram 0771 root root
+    mkdir /proinfo 0771 root root
+    mkdir /persistent 0771 root root
+    mkdir /product 0771 root root
 
     # Same RPMB fallback directories as stock vendor microtrust.rc.
     mkdir /persist 0771 system system
@@ -60,6 +83,7 @@ on fs
     chmod 0771 /vendor/persist/rpmb
 
     # Same TEE device node ownership and modes as stock vendor microtrust.rc.
+    wait /dev/isee_tee0 5
     chmod 0660 /dev/teei_client
     chown system system /dev/teei_client
     chmod 0660 /dev/teei_config
@@ -75,9 +99,16 @@ on fs
 
     install_keyring
 
-# Read the installed system/vendor version and security patch before the TEE
-# stack starts. This lets the same stock-A11-based boot.img decrypt /data on
-# any Android version (stock Android 11, Android 13 GSI, and so on).
+    # Start the TEE stack early so the HIDL keymaster and gatekeeper services
+    # are registered before TWRP starts /data decryption. The prep script still
+    # updates ro.build.version.release and the security patch before decrypt.
+    start teei_daemon
+    start keymaster-4-0-beanpod
+    start gatekeeper-1-0
+
+# Read the installed system/vendor version and security patch before decrypt.
+# This lets the same stock-A11-based boot.img decrypt /data on any Android
+# version (stock Android 11, Android 13 GSI, and so on).
 service prep-helio30-decrypt /system/bin/sh /system/bin/prep_helio30_decrypt.sh
     user root
     group root
@@ -113,8 +144,3 @@ on property:twrp.decrypt.props_ready=true
     start teei_daemon
     start keymaster-4-0-beanpod
     start gatekeeper-1-0
-
-on property:twrp.decrypt.done=true
-    stop teei_daemon
-    stop keymaster-4-0-beanpod
-    stop gatekeeper-1-0

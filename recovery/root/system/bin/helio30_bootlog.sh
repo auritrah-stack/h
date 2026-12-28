@@ -1,14 +1,25 @@
 #!/system/bin/sh
 # Save recovery boot logs to the metadata partition so a crash loop can be
-# read later from Android: /metadata/twrp-logs
+# read later: /metadata/twrp-logs
+# Mount metadata at the same path TWRP uses so TWRP does not mount the same
+# filesystem a second time.
+
 DEV=/dev/block/platform/bootdevice/by-name/md_udc
-MNT=/mnt/twrplog
+MNT=/metadata
 OUT=$MNT/twrp-logs
+
+# Also create the by-name links TWRP expects for the super partition.
+if [ ! -e /dev/block/by-name/super ] && [ -e /dev/block/platform/bootdevice/by-name/super ]; then
+    mkdir -p /dev/block/by-name
+    ln -s /dev/block/platform/bootdevice/by-name/super /dev/block/by-name/super
+fi
 
 i=0
 while [ ! -e "$DEV" ] && [ $i -lt 20 ]; do sleep 1; i=$((i + 1)); done
 mkdir -p $MNT
-mount -t ext4 -o noatime,nosuid,nodev $DEV $MNT || exit 1
+if ! grep -q " $MNT " /proc/mounts; then
+    mount -t ext4 -o noatime,nosuid,nodev "$DEV" "$MNT" || exit 1
+fi
 
 # keep one previous attempt
 rm -rf $OUT.prev
@@ -27,4 +38,3 @@ while [ $i -lt 60 ]; do
     sleep 1
     i=$((i + 1))
 done
-umount $MNT

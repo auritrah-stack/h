@@ -1,17 +1,18 @@
 # <src>                                              <mnt_point>            <type>  <mnt_flags and options>                                      <fs_mgr_flags>
-system                                               /system                ext4    ro                                                           wait,slotselect,logical
-vendor                                               /vendor                ext4    ro                                                           wait,slotselect,logical
-product                                              /product               ext4    ro                                                           wait,slotselect,logical
+# Mountable partitions also have TWRP "storage" so they can be browsed over MTP.
+system                                               /system                ext4    ro                                                           wait,slotselect,logical,storage,display=System
+vendor                                               /vendor                ext4    ro                                                           wait,slotselect,logical,storage,display=Vendor
+product                                              /product               ext4    ro                                                           wait,slotselect,logical,storage,display=Product
 
-/dev/block/platform/bootdevice/by-name/md_udc        /metadata              ext4    noatime,nosuid,nodev,discard                                 wait,check,formattable
+/dev/block/platform/bootdevice/by-name/md_udc        /metadata              ext4    noatime,nosuid,nodev,discard                                 wait,check,formattable,storage,display=Metadata
 /dev/block/platform/bootdevice/by-name/userdata      /data                  f2fs    noatime,nosuid,nodev,discard,noflush_merge,reserve_root=134217,resgid=1065,inlinecrypt wait,check,formattable,quota,reservedsize=128m,checkpoint=fs,fileencryption=aes-256-xts:aes-256-cts:v2,keydirectory=/metadata/vold/metadata_encryption
 
 # Firmware & NVRAM Partitions
-/dev/block/platform/bootdevice/by-name/protect1      /mnt/vendor/protect_f  ext4    noatime,nosuid,nodev,noauto_da_alloc,commit=1,nodelalloc     wait,check,formattable
-/dev/block/platform/bootdevice/by-name/protect2      /mnt/vendor/protect_s  ext4    noatime,nosuid,nodev,noauto_da_alloc,commit=1,nodelalloc     wait,check,formattable
-/dev/block/platform/bootdevice/by-name/nvdata        /mnt/vendor/nvdata     ext4    noatime,nosuid,nodev,noauto_da_alloc,commit=1,nodelalloc     wait,check,formattable
-/dev/block/platform/bootdevice/by-name/nvcfg         /mnt/vendor/nvcfg      ext4    noatime,nosuid,nodev,noauto_da_alloc,commit=1,nodelalloc     wait,check,formattable
-/dev/block/platform/bootdevice/by-name/persist       /mnt/vendor/persist    ext4    noatime,nosuid,nodev,noauto_da_alloc,commit=1,nodelalloc     wait,check,formattable
+/dev/block/platform/bootdevice/by-name/protect1      /mnt/vendor/protect_f  ext4    noatime,nosuid,nodev,noauto_da_alloc,commit=1,nodelalloc     wait,check,formattable,storage,display=Protect_F
+/dev/block/platform/bootdevice/by-name/protect2      /mnt/vendor/protect_s  ext4    noatime,nosuid,nodev,noauto_da_alloc,commit=1,nodelalloc     wait,check,formattable,storage,display=Protect_S
+/dev/block/platform/bootdevice/by-name/nvdata        /mnt/vendor/nvdata     ext4    noatime,nosuid,nodev,noauto_da_alloc,commit=1,nodelalloc     wait,check,formattable,storage,display=NVData
+/dev/block/platform/bootdevice/by-name/nvcfg         /mnt/vendor/nvcfg      ext4    noatime,nosuid,nodev,noauto_da_alloc,commit=1,nodelalloc     wait,check,formattable,storage,display=NVCFG
+/dev/block/platform/bootdevice/by-name/persist       /mnt/vendor/persist    ext4    noatime,nosuid,nodev,noauto_da_alloc,commit=1,nodelalloc     wait,check,formattable,storage,display=Persist
 /dev/block/platform/bootdevice/by-name/nvram         /nvram                 emmc    defaults                                                     defaults
 /dev/block/platform/bootdevice/by-name/proinfo       /proinfo               emmc    defaults                                                     defaults
 
@@ -28,6 +29,14 @@ product                                              /product               ext4
 /dev/block/platform/bootdevice/by-name/frp           /persistent            emmc    defaults                                                     defaults
 /dev/block/platform/bootdevice/by-name/tee           /tee                   emmc    defaults                                                     slotselect
 /dev/block/platform/bootdevice/by-name/super         /super                 emmc    defaults                                                     defaults
+/dev/block/platform/bootdevice/by-name/boot_para     /boot_para             emmc    defaults                                                     defaults
+/dev/block/platform/bootdevice/by-name/expdb         /expdb                 emmc    defaults                                                     defaults
+/dev/block/platform/bootdevice/by-name/seccfg        /seccfg                emmc    defaults                                                     defaults
+/dev/block/platform/bootdevice/by-name/flashinfo     /flashinfo             emmc    defaults                                                     defaults
+/dev/block/platform/bootdevice/by-name/pgpt          /pgpt                  emmc    defaults                                                     defaults
+/dev/block/platform/bootdevice/by-name/sgpt          /sgpt                  emmc    defaults                                                     defaults
+/dev/block/platform/bootdevice/by-name/sec1          /sec1                  emmc    defaults                                                     defaults
+/dev/block/platform/bootdevice/by-name/otp           /otp                   emmc    defaults                                                     defaults
 
 # External Storage & USB OTG
 /devices/platform/externdevice*                      auto                   auto    defaults                                                     voldmanaged=sdcard1:auto,encryptable=userdata
