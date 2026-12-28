@@ -15,15 +15,13 @@ on early-init
     mkdir /config/usb_gadget/g1/configs/b.1/strings/0x409 0770 shell shell
     write /config/usb_gadget/g1/configs/b.1/MaxPower 500
 
-    # ADB uses FunctionFS at /dev/usb-ffs/adb.
-    mkdir /dev/usb-ffs 0775 shell shell
-    mkdir /dev/usb-ffs/adb 0770 shell shell
-    mount functionfs adb /dev/usb-ffs/adb uid=2000,gid=2000
+    # ADB uses FunctionFS at /dev/usb-ffs/adb. Main init.rc creates and
+    # mounts it once in "on fs", so do not mount it a second time here.
 
     # TWRP MTP uses FunctionFS at /dev/usb-ffs/mtp (ep0..ep3).
-    # The old configfs mtp.gs0 function is the kernel MTP driver API, not the
-    # FunctionFS API that TWRP's libtwrpmtp-ffs.so uses. Mount functionfs here
-    # so /dev/usb-ffs/mtp/ep0 exists before recovery starts the MTP server.
+    # Mount functionfs here so /dev/usb-ffs/mtp/ep0 exists before recovery
+    # starts the MTP server.
+    mkdir /dev/usb-ffs 0775 shell shell
     mkdir /dev/usb-ffs/mtp 0770 shell shell
     mount functionfs mtp /dev/usb-ffs/mtp rmode=0770,fmode=0660,uid=1000,gid=1000
     symlink /dev/usb-ffs/mtp/ep0 /dev/mtp_usb
@@ -47,18 +45,33 @@ on property:sys.usb.config=adb && property:sys.usb.configfs=1
 on property:sys.usb.config=mtp,adb && property:sys.usb.configfs=1
     start adbd
 
-# MTP and ADB can bind only after both FunctionFS daemons wrote their
-# descriptors (adbd sets ffs.ready, TWRP MTP sets ffs.mtp.ready).
+# Bind ADB as soon as adbd is ready, even if MTP was requested and is not
+# ready. If the TWRP MTP server fails, USB must still show an ADB device.
+# Main init.rc only binds "adb" for sys.usb.config=adb, so add the mtp,adb
+# case here.
+on property:sys.usb.ffs.ready=1 && property:sys.usb.ffs.mtp.ready=0 && property:sys.usb.config=mtp,adb && property:sys.usb.configfs=1
+    write /config/usb_gadget/g1/UDC "none"
+    rm /config/usb_gadget/g1/configs/b.1/f1
+    rm /config/usb_gadget/g1/configs/b.1/f2
+    write /config/usb_gadget/g1/idVendor 0x18D1
+    write /config/usb_gadget/g1/idProduct 0xD001
+    write /config/usb_gadget/g1/configs/b.1/strings/0x409/configuration "adb"
+    symlink /config/usb_gadget/g1/functions/ffs.adb /config/usb_gadget/g1/configs/b.1/f1
+    write /config/usb_gadget/g1/UDC ${sys.usb.controller}
+    setprop sys.usb.state adb
+
+# Attach MTP after both FunctionFS daemons wrote their descriptors.
 on property:sys.usb.ffs.ready=1 && property:sys.usb.ffs.mtp.ready=1 && property:sys.usb.config=mtp,adb && property:sys.usb.configfs=1
-    write /config/usb_gadget/g1/configs/b.1/strings/0x409/configuration "mtp_adb"
+    write /config/usb_gadget/g1/UDC "none"
     rm /config/usb_gadget/g1/configs/b.1/f1
     rm /config/usb_gadget/g1/configs/b.1/f2
     write /config/usb_gadget/g1/idVendor 0x18D1
     write /config/usb_gadget/g1/idProduct 0x4EE2
+    write /config/usb_gadget/g1/configs/b.1/strings/0x409/configuration "mtp_adb"
     symlink /config/usb_gadget/g1/functions/ffs.adb /config/usb_gadget/g1/configs/b.1/f1
     symlink /config/usb_gadget/g1/functions/ffs.mtp /config/usb_gadget/g1/configs/b.1/f2
     write /config/usb_gadget/g1/UDC ${sys.usb.controller}
-    setprop sys.usb.state ${sys.usb.config}
+    setprop sys.usb.state mtp,adb
 
 on boot
     setprop sys.usb.config adb

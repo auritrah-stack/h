@@ -29,7 +29,9 @@ mkdir -p $OUT
 # 60 seconds covers many restarts without filling the small partition
 i=0
 while [ $i -lt 60 ]; do
-    echo "t=$i recovery=$(getprop init.svc.recovery) pid=$(pidof recovery)" >> $OUT/timeline.txt
+    echo "t=$i recovery=$(getprop init.svc.recovery) pid=$(pidof recovery) usb=$(getprop sys.usb.config)/$(getprop sys.usb.state) ffs=$(getprop sys.usb.ffs.ready)/$(getprop sys.usb.ffs.mtp.ready) adbd=$(getprop init.svc.adbd)" >> $OUT/timeline.txt
+    cat /config/usb_gadget/g1/UDC > $OUT/udc.txt 2>/dev/null
+    ls -l /dev/usb-ffs/adb /dev/usb-ffs/mtp /dev/mtp_usb > $OUT/usb-ffs.txt 2>&1
     dmesg > $OUT/dmesg.txt
     [ -s /tmp/recovery.log ] && cp /tmp/recovery.log $OUT/recovery.log
     [ -s /tmp/prep_helio30_decrypt.log ] && cp /tmp/prep_helio30_decrypt.log $OUT/decrypt.log
