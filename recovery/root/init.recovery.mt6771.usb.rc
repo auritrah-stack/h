@@ -39,8 +39,10 @@ on property:sys.usb.config=none && property:sys.usb.configfs=1
 on property:sys.usb.config=adb && property:sys.usb.configfs=1
     start adbd
 
-# ffs.ready + config=adb is handled by the main init.rc. A second handler here
-# unbinds the UDC again, which restarts adbd and loops forever.
+# ffs.ready + config=adb is handled by the main init.rc (lines 199-205).
+# TW_EXCLUDE_DEFAULT_USB_INIT only removes init.recovery.usb.rc. It does not
+# remove the main init.rc triggers. Do not add a second handler here: it would
+# race with the main handler, unbind the UDC and break adbd.
 
 on property:sys.usb.config=mtp,adb && property:sys.usb.configfs=1
     start adbd

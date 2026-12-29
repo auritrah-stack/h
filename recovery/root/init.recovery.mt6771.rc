@@ -99,12 +99,10 @@ on fs
 
     install_keyring
 
-    # Start the TEE stack early so the HIDL keymaster and gatekeeper services
-    # are registered before TWRP starts /data decryption. The prep script still
-    # updates ro.build.version.release and the security patch before decrypt.
+    # Start only the TEE daemon here. Keymaster and gatekeeper start later,
+    # after prep_helio30_decrypt.sh sets the installed Android version and
+    # security patch. If they start before that, they read the wrong values.
     start teei_daemon
-    start keymaster-4-0-beanpod
-    start gatekeeper-1-0
 
 # Read the installed system/vendor version and security patch before decrypt.
 # This lets the same stock-A11-based boot.img decrypt /data on any Android

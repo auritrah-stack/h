@@ -76,6 +76,9 @@ TARGET_SCREEN_HEIGHT := 2400
 TW_THEME := portrait_hdpi
 RECOVERY_SDCARD_ON_DATA := true
 TARGET_RECOVERY_PIXEL_FORMAT := RGBX_8888
+# Use the kernel framebuffer stride (line_length) for the display width.
+# MT6771 mtkfb pads the stride, so without this the TWRP GUI shows skew lines.
+RECOVERY_GRAPHICS_FORCE_USE_LINELENGTH := true
 TW_BRIGHTNESS_PATH := "/sys/class/leds/lcd-backlight/brightness"
 TW_MAX_BRIGHTNESS := 255
 TW_DEFAULT_BRIGHTNESS := 128
