@@ -3,14 +3,17 @@ name: Build TWRP - Symphony Helio 30
 on:
   workflow_dispatch:
   push:
+    branches:
+      - main
     paths:
       - ".github/workflows/build.yml"
-      - "**/BoardConfig.mk"
-      - "**/AndroidProducts.mk"
-      - "**/omni_helio_30.mk"
-      - "**/device.mk"
-      - "**/recovery/**"
-      - "**/prebuilt/**"
+      - "BoardConfig.mk"
+      - "AndroidProducts.mk"
+      - "omni_helio_30.mk"
+      - "device.mk"
+      - "recovery/**"
+      - "prebuilt/**"
+      - "recovery.fstab"
 
 permissions:
   contents: read
@@ -21,15 +24,121 @@ concurrency:
 
 jobs:
   build:
-    # Android/TWRP builds need substantially more disk than a minimal runner.
     runs-on: ubuntu-22.04
     timeout-minutes: 360
 
     steps:
+      # Free the runner before checking out the device tree or syncing Android.
+      - name: Free runner disk space
+        uses: easimon/maximize-build-space@master
+        with:
+          root-reserve-mb: 8192
+          swap-size-mb: 12288
+          remove-dotnet: true
+          remove-haskell: true
+          remove-codeql: true
+          remove-docker-images: true
+
       - name: Check out device tree
         uses: actions/checkout@v4
         with:
           fetch-depth: 1
 
-      - name: Free disk space
-        uses: easimon/maximize-build-space@master
+      - name: Validate device tree
+        shell: bash
+        run: |
+          set -euxo pipefail
+          test -s BoardConfig.mk
+          test -s AndroidProducts.mk
+          test -s omni_helio_30.mk
+          test -s device.mk
+          test -s recovery.fstab
+          test -s prebuilt/kernel
+          test -s prebuilt/dtb.img
+          test -s prebuilt/dtbo.img
+          grep -q 'BOARD_USES_RECOVERY_AS_BOOT := true' BoardConfig.mk
+          grep -q 'TARGET_NO_RECOVERY := true' BoardConfig.mk
+          grep -q 'PRODUCT_NAME := omni_helio_30' omni_helio_30.mk
+          echo "Device tree validation passed."
+          df -h
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            bc bison build-essential ccache curl flex g++-multilib gcc-multilib \
+            git git-lfs gnupg gperf imagemagick lib32readline-dev lib32z1-dev \
+            libelf-dev liblz4-tool libncurses5-dev libsdl1.2-dev libssl-dev \
+            libxml2 libxml2-utils lzop pngcrush rsync schedtool squashfs-tools \
+            xsltproc zip zlib1g-dev python-is-python3 python3
+
+      - name: Install repo launcher
+        run: |
+          sudo install -d -m 0755 /usr/local/bin
+          curl -fsSL https://storage.googleapis.com/git-repo-downloads/repo -o /tmp/repo
+          gpg --keyserver hkps://keyserver.ubuntu.com --recv-keys              6A030B21BA07F4FB
+          chmod +x /tmp/repo
+          sudo install -m 0755 /tmp/repo /usr/local/bin/repo
+          repo version
+
+      - name: Initialize TWRP source
+        working-directory: ${{ runner.temp }}
+        run: |
+          mkdir -p android
+          cd android
+          git config --global user.name "GitHub Actions"
+          git config --global user.email "actions@github.com"
+          repo init -u https://github.com/minimal-manifest-twrp/platform_manifest_twrp.git \
+            -b twrp-11.0 --depth=1
+
+      - name: Sync TWRP source
+        working-directory: ${{ runner.temp }}/android
+        run: |
+          repo sync -c --force-sync --no-clone-bundle --no-tags -j2
+          df -h
+
+      - name: Install Symphony Helio 30 device tree
+        working-directory: ${{ runner.temp }}/android
+        run: |
+          set -euxo pipefail
+          mkdir -p device/symphony/helio_30
+          rsync -a --delete ${{ github.workspace }}/ \
+            device/symphony/helio_30/ \
+            --exclude='.git' --exclude='.github'
+          test -s device/symphony/helio_30/BoardConfig.mk
+          test -s device/symphony/helio_30/prebuilt/kernel
+
+      - name: Build recovery-as-boot image
+        working-directory: ${{ runner.temp }}/android
+        env:
+          USE_CCACHE: "1"
+          CCACHE_DIR: ${{ runner.temp }}/ccache
+        run: |
+          set -euxo pipefail
+          export ALLOW_MISSING_DEPENDENCIES=true
+          source build/envsetup.sh
+          lunch omni_helio_30-eng
+          mka -j2 bootimage
+          df -h
+
+      - name: Verify and stage image
+        working-directory: ${{ runner.temp }}/android
+        run: |
+          set -euxo pipefail
+          PRODUCT_OUT="out/target/product/helio_30"
+          test -s "${PRODUCT_OUT}/boot.img"
+          mkdir -p "${{ github.workspace }}/dist"
+          cp "${PRODUCT_OUT}/boot.img" "${{ github.workspace }}/dist/boot-helio_30-twrp.img"
+          if [ -s "${PRODUCT_OUT}/dtbo.img" ]; then
+            cp "${PRODUCT_OUT}/dtbo.img" "${{ github.workspace }}/dist/"
+          fi
+          sha256sum "${{ github.workspace }}"/dist/* | tee "${{ github.workspace }}/dist/SHA256SUMS"
+          ls -lh "${{ github.workspace }}/dist"
+
+      - name: Upload TWRP boot image
+        uses: actions/upload-artifact@v4
+        with:
+          name: TWRP-helio-30-recovery-as-boot
+          path: dist/*
+          if-no-files-found: error
+          retention-days: 14
