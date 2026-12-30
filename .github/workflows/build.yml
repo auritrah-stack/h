@@ -25,12 +25,39 @@ jobs:
     timeout-minutes: 360
 
     steps:
+      # Delete preinstalled toolchains first, so the space joins the build volume.
+      - name: Remove unused software
+        run: |
+          df -h /
+          sudo rm -rf /opt/hostedtoolcache /opt/az /opt/microsoft /opt/google \
+            /usr/share/swift /usr/share/miniconda /usr/local/share/boost \
+            /usr/local/share/powershell /usr/local/share/chromium \
+            /usr/local/share/vcpkg /usr/local/lib/node_modules /usr/local/julia* \
+            /usr/local/aws-cli /usr/local/aws-sam-cli /usr/lib/jvm \
+            /usr/lib/google-cloud-sdk /usr/lib/firefox /home/linuxbrew
+          sudo apt-get clean
+          df -h /
+
+      - name: Install build dependencies
+        run: |
+          export DEBIAN_FRONTEND=noninteractive
+          apt_get() { sudo apt-get -o Acquire::Retries=3 -o DPkg::Lock::Timeout=120 "$@"; }
+          apt_get update
+          apt_get install -y --no-install-recommends \
+            bc bison build-essential ccache curl flex g++-multilib gcc-multilib \
+            git git-lfs gnupg gperf imagemagick lib32ncurses5-dev lib32readline-dev \
+            lib32z1-dev libelf-dev liblz4-tool libncurses5 libncurses5-dev \
+            libsdl1.2-dev libssl-dev libxml2 libxml2-utils lzop pngcrush rsync \
+            schedtool squashfs-tools unzip xsltproc zip zlib1g-dev python3 python-is-python3
+          sudo apt-get clean
+
       # Must run before checkout. It mounts the large volume on $GITHUB_WORKSPACE,
       # so the Android source has to live inside the workspace.
       - name: Free runner disk space
         uses: easimon/maximize-build-space@v10
         with:
-          root-reserve-mb: 4096
+          root-reserve-mb: 2048
+          temp-reserve-mb: 100
           swap-size-mb: 4096
           remove-dotnet: true
           remove-android: true
@@ -51,19 +78,6 @@ jobs:
             test -s "$f" || { echo "::error::Missing or empty file: $f"; exit 1; }
           done
 
-      - name: Install build dependencies
-        run: |
-          export DEBIAN_FRONTEND=noninteractive
-          apt_get() { sudo apt-get -o Acquire::Retries=3 -o DPkg::Lock::Timeout=120 "$@"; }
-          apt_get update
-          apt_get install -y --no-install-recommends \
-            bc bison build-essential ccache curl flex g++-multilib gcc-multilib \
-            git git-lfs gnupg gperf imagemagick lib32ncurses5-dev lib32readline-dev \
-            lib32z1-dev libelf-dev liblz4-tool libncurses5 libncurses5-dev \
-            libsdl1.2-dev libssl-dev libxml2 libxml2-utils lzop pngcrush rsync \
-            schedtool squashfs-tools unzip xsltproc zip zlib1g-dev python3 python-is-python3
-          sudo apt-get clean
-
       - name: Install repo launcher
         run: |
           curl -fsSL --retry 5 --retry-all-errors \
@@ -76,7 +90,8 @@ jobs:
           git config --global user.email "actions@github.com"
           git config --global color.ui false
           mkdir -p android && cd android
-          repo init --depth=1 -b twrp-11 \
+          repo init --depth=1 -b twrp-11 -g default,-mips,-darwin \
+            --partial-clone --clone-filter=blob:limit=10M \
             -u https://github.com/minimal-manifest-twrp/platform_manifest_twrp_aosp.git
           for attempt in 1 2 3; do
             repo sync -c --force-sync --no-clone-bundle --no-tags -j"$(nproc)" && break
