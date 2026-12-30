@@ -1,0 +1,33 @@
+# Android fstab file for Symphony Helio 30 (MT6771) TWRP
+# <src>                                           <mnt_point>            <type>  <mnt_flags and options>                                                                                                 <fs_mgr_flags>
+system                                            /system                ext4    ro                                                                                                                      wait,slotselect,logical,first_stage_mount
+vendor                                            /vendor                ext4    ro                                                                                                                      wait,slotselect,logical,first_stage_mount
+product                                           /product               ext4    ro                                                                                                                      wait,slotselect,logical,first_stage_mount
+
+/dev/block/platform/bootdevice/by-name/md_udc     /metadata              ext4    noatime,nosuid,nodev,discard                                                                                            wait,check,formattable,first_stage_mount
+/dev/block/platform/bootdevice/by-name/userdata   /data                  f2fs    noatime,nosuid,nodev,discard,noflush_merge,reserve_root=134217,resgid=1065,inlinecrypt                                   wait,check,formattable,quota,latemount,resize,reservedsize=128m,checkpoint=fs,fileencryption=aes-256-xts:aes-256-cts:v2,keydirectory=/metadata/vold/metadata_encryption
+
+/dev/block/platform/bootdevice/by-name/protect1   /mnt/vendor/protect_f  ext4    noatime,nosuid,nodev,noauto_da_alloc,commit=1,nodelalloc                                                                flags=display="Protect_F";backup=1
+/dev/block/platform/bootdevice/by-name/protect2   /mnt/vendor/protect_s  ext4    noatime,nosuid,nodev,noauto_da_alloc,commit=1,nodelalloc                                                                flags=display="Protect_S";backup=1
+/dev/block/platform/bootdevice/by-name/nvdata     /mnt/vendor/nvdata     ext4    noatime,nosuid,nodev,noauto_da_alloc,commit=1,nodelalloc                                                                flags=display="NVData";backup=1
+/dev/block/platform/bootdevice/by-name/nvcfg      /mnt/vendor/nvcfg      ext4    noatime,nosuid,nodev,noauto_da_alloc,commit=1,nodelalloc                                                                flags=display="NVCfg";backup=1
+/dev/block/platform/bootdevice/by-name/persist    /mnt/vendor/persist    ext4    noatime,nosuid,nodev,noauto_da_alloc,commit=1,nodelalloc                                                                flags=display="Persist";backup=1
+
+/dev/block/platform/bootdevice/by-name/boot       /boot                  emmc    defaults                                                                                                                flags=display="Boot";backup=1;flashimg=1;slotselect
+/dev/block/platform/bootdevice/by-name/vbmeta     /vbmeta                emmc    defaults                                                                                                                flags=display="VBMeta";backup=1;flashimg=1
+/dev/block/platform/bootdevice/by-name/vbmeta_system /vbmeta_system      emmc    defaults                                                                                                                flags=display="VBMeta_System";backup=1;flashimg=1;slotselect
+/dev/block/platform/bootdevice/by-name/vbmeta_vendor /vbmeta_vendor      emmc    defaults                                                                                                                flags=display="VBMeta_Vendor";backup=1;flashimg=1;slotselect
+/dev/block/platform/bootdevice/by-name/dtbo       /dtbo                  emmc    defaults                                                                                                                flags=display="DTBO";backup=1;flashimg=1
+/dev/block/platform/bootdevice/by-name/lk         /bootloader            emmc    defaults                                                                                                                flags=display="LK";backup=1;flashimg=1
+/dev/block/platform/bootdevice/by-name/lk2        /bootloader2           emmc    defaults                                                                                                                flags=display="LK2";backup=1;flashimg=1
+/dev/block/platform/bootdevice/by-name/logo       /logo                  emmc    defaults                                                                                                                flags=display="Logo";backup=1;flashimg=1
+/dev/block/platform/bootdevice/by-name/nvram      /nvram                 emmc    defaults                                                                                                                flags=display="NVRAM";backup=1;flashimg=1
+/dev/block/platform/bootdevice/by-name/proinfo    /proinfo               emmc    defaults                                                                                                                flags=display="Proinfo";backup=1;flashimg=1
+/dev/block/platform/bootdevice/by-name/para       /misc                  emmc    defaults                                                                                                                flags=display="Misc";backup=1
+/dev/block/platform/bootdevice/by-name/frp        /persistent            emmc    defaults                                                                                                                flags=display="Persistent";backup=1
+/dev/block/platform/bootdevice/by-name/tee1       /tee1                  emmc    defaults                                                                                                                flags=display="TEE1";backup=1
+/dev/block/platform/bootdevice/by-name/tee2       /tee2                  emmc    defaults                                                                                                                flags=display="TEE2";backup=1
+
+# External Storage
+/devices/platform/externdevice*                   /external_sd           auto    defaults                                                                                                                flags=display="MicroSD Card";storage;wipeingui;removable
+/devices/platform/usb3_xhci*                      /usb_otg               vfat    defaults                                                                                                                flags=display="USB-OTG";storage;wipeingui;removable

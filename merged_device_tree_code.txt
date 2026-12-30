@@ -1,0 +1,853 @@
+================================================================================
+MERGED DEVICE TREE CODE: helio_30
+Text/Code Files Merged: 18 | Binary Blobs Indexed: 206
+================================================================================
+
+--- TEXT & CONFIG FILES INCLUDED ---
+  [CODE] Android.bp
+  [CODE] Android.mk
+  [CODE] AndroidProducts.mk
+  [CODE] BoardConfig.mk
+  [CODE] README.md
+  [CODE] device.mk
+  [CODE] extract-files.sh
+  [CODE] omni_helio_30.mk
+  [CODE] recovery/root/init.recovery.mt6771.rc
+  [CODE] recovery/root/vendor/lib/modules/modules.alias
+  [CODE] recovery/root/vendor/lib/modules/modules.dep
+  [CODE] recovery/root/vendor/lib/modules/modules.load
+  [CODE] recovery/root/vendor/lib/modules/modules.softdep
+  [CODE] recovery.fstab
+  [CODE] setup-makefiles.sh
+  [CODE] stock_vendor_fstab_reference/fstab.enableswap
+  [CODE] stock_vendor_fstab_reference/fstab.mt6771
+  [CODE] vendorsetup.sh
+
+--- BINARY BLOBS & PREBUILTS PRESENT (SKIPPED RAW DUMP) ---
+  [BIN]  prebuilt/dtb.img (112245 bytes)
+  [BIN]  prebuilt/dtbo.img (69120 bytes)
+  [BIN]  prebuilt/kernel (10198647 bytes)
+  [BIN]  recovery/root/vendor/lib/egl/libGLES_mali.so (28101976 bytes)
+  [BIN]  recovery/root/vendor/lib/hw/android.hardware.boot@1.0-impl-1.1-mtkimpl.so (88316 bytes)
+  [BIN]  recovery/root/vendor/lib/hw/android.hardware.gatekeeper@1.0-impl.so (11192 bytes)
+  [BIN]  recovery/root/vendor/lib/hw/gatekeeper.beanpod.so (9312 bytes)
+  [LINK] recovery/root/vendor/lib/hw/gatekeeper.default.so -> libSoftGatekeeper.so
+  [BIN]  recovery/root/vendor/lib/hw/gralloc.default.so (13720 bytes)
+  [BIN]  recovery/root/vendor/lib/hw/libSoftGatekeeper.so (18808 bytes)
+  [BIN]  recovery/root/vendor/lib/hw/vendor.mediatek.hardware.keymaster_attestation@1.1-impl.so (12832 bytes)
+  [BIN]  recovery/root/vendor/lib/hw/vendor.mediatek.hardware.mtkcodecservice@1.1-impl.so (69260 bytes)
+  [BIN]  recovery/root/vendor/lib/hw/vendor.mediatek.hardware.mtkpower@1.1-impl.so (22672 bytes)
+  [BIN]  recovery/root/vendor/lib/libMtkOmxAdpcmDec.so (42840 bytes)
+  [BIN]  recovery/root/vendor/lib/libMtkOmxAlacDec.so (45364 bytes)
+  [BIN]  recovery/root/vendor/lib/libMtkOmxApeDec.so (49424 bytes)
+  [BIN]  recovery/root/vendor/lib/libMtkOmxCore.so (12504 bytes)
+  [BIN]  recovery/root/vendor/lib/libMtkOmxGsmDec.so (60572 bytes)
+  [BIN]  recovery/root/vendor/lib/libMtkOmxMp3Dec.so (91748 bytes)
+  [BIN]  recovery/root/vendor/lib/libMtkOmxVdecEx.so (204968 bytes)
+  [BIN]  recovery/root/vendor/lib/libMtkOmxVenc.so (170160 bytes)
+  [BIN]  recovery/root/vendor/lib/libMtkSpeechEnh.so (562000 bytes)
+  [BIN]  recovery/root/vendor/lib/libTEECommon.so (15076 bytes)
+  [BIN]  recovery/root/vendor/lib/libaal_mtk.so (172596 bytes)
+  [BIN]  recovery/root/vendor/lib/libarmnn_ndk.mtk.so (13737480 bytes)
+  [BIN]  recovery/root/vendor/lib/libaudiocompensationfilter_vendor.so (10272 bytes)
+  [BIN]  recovery/root/vendor/lib/libaudiocompensationfilterc.so (11624 bytes)
+  [BIN]  recovery/root/vendor/lib/libaudiofoundation.so (54524 bytes)
+  [BIN]  recovery/root/vendor/lib/libbessound_hd_mtk_vendor.so (84128 bytes)
+  [BIN]  recovery/root/vendor/lib/libbluetooth_audio_session.so (61292 bytes)
+  [BIN]  recovery/root/vendor/lib/libbluetooth_audio_session_mediatek.so (64484 bytes)
+  [BIN]  recovery/root/vendor/lib/libbluetooth_mtk.so (28904 bytes)
+  [BIN]  recovery/root/vendor/lib/libbluetooth_mtk_pure.so (24988 bytes)
+  [BIN]  recovery/root/vendor/lib/libbluetoothem_mtk.so (10384 bytes)
+  [BIN]  recovery/root/vendor/lib/libcmdl_ndk.mtk.so (6419228 bytes)
+  [BIN]  recovery/root/vendor/lib/libcvsd_mtk.so (40092 bytes)
+  [BIN]  recovery/root/vendor/lib/libged.so (51328 bytes)
+  [BIN]  recovery/root/vendor/lib/libgralloc_extra.so (15504 bytes)
+  [BIN]  recovery/root/vendor/lib/libgralloc_metadata.so (6336 bytes)
+  [BIN]  recovery/root/vendor/lib/libgralloctypes_mtk.so (9784 bytes)
+  [BIN]  recovery/root/vendor/lib/libion_mtk.so (7152 bytes)
+  [BIN]  recovery/root/vendor/lib/libion_ulit.so (2912 bytes)
+  [BIN]  recovery/root/vendor/lib/libmsbc_mtk.so (30484 bytes)
+  [BIN]  recovery/root/vendor/lib/libmtk_drvb.so (17656 bytes)
+  [BIN]  recovery/root/vendor/lib/libmtkares.so (3108 bytes)
+  [BIN]  recovery/root/vendor/lib/libmtkcam.atmseventmgr.so (8796 bytes)
+  [BIN]  recovery/root/vendor/lib/libmtkcam.eventcallback.so (8640 bytes)
+  [BIN]  recovery/root/vendor/lib/libmtkcam_debugutils.so (44208 bytes)
+  [BIN]  recovery/root/vendor/lib/libmtkcam_stdutils.so (102328 bytes)
+  [BIN]  recovery/root/vendor/lib/libmtkcam_ulog.so (176132 bytes)
+  [BIN]  recovery/root/vendor/lib/libmtkcutils.so (12448 bytes)
+  [BIN]  recovery/root/vendor/lib/libmtkhardware_legacy.so (3148 bytes)
+  [BIN]  recovery/root/vendor/lib/libmtklimiter_vendor.so (38772 bytes)
+  [BIN]  recovery/root/vendor/lib/libmtknetutils.so (12088 bytes)
+  [BIN]  recovery/root/vendor/lib/libmtkperf_client_vendor.so (10388 bytes)
+  [BIN]  recovery/root/vendor/lib/libmtkproperty.so (6136 bytes)
+  [BIN]  recovery/root/vendor/lib/libmtkrillog.so (4720 bytes)
+  [BIN]  recovery/root/vendor/lib/libmtkshifter_vendor.so (26360 bytes)
+  [BIN]  recovery/root/vendor/lib/libmtksysutils.so (26232 bytes)
+  [BIN]  recovery/root/vendor/lib/libnir_neon_driver_ndk.mtk.so (7362344 bytes)
+  [BIN]  recovery/root/vendor/lib/libtflite_mtk.so (2160356 bytes)
+  [BIN]  recovery/root/vendor/lib/libtflite_mtk_static_R.so (2513412 bytes)
+  [BIN]  recovery/root/vendor/lib/soundfx/libaudiopreprocessing_mtk.so (16464 bytes)
+  [BIN]  recovery/root/vendor/lib/vendor.mediatek.hardware.keymaster_attestation@1.0.so (53516 bytes)
+  [BIN]  recovery/root/vendor/lib/vendor.mediatek.hardware.keymaster_attestation@1.1.so (58164 bytes)
+  [BIN]  recovery/root/vendor/lib/vendor.mediatek.hardware.mtkcodecservice@1.1.so (98432 bytes)
+  [BIN]  recovery/root/vendor/lib/vendor.mediatek.hardware.mtkpower@1.0.so (92228 bytes)
+  [BIN]  recovery/root/vendor/lib/vendor.mediatek.hardware.mtkpower@1.1.so (126456 bytes)
+  [BIN]  recovery/root/vendor/lib/vendor.microtrust.hardware.tface@1.0.so (73572 bytes)
+  [BIN]  recovery/root/vendor/lib64/egl/libGLES_mali.so (39361936 bytes)
+  [BIN]  recovery/root/vendor/lib64/hw/android.hardware.boot@1.0-impl-1.1-mtkimpl.so (114728 bytes)
+  [BIN]  recovery/root/vendor/lib64/hw/android.hardware.gatekeeper@1.0-impl.so (16544 bytes)
+  [BIN]  recovery/root/vendor/lib64/hw/gatekeeper.beanpod.so (16056 bytes)
+  [LINK] recovery/root/vendor/lib64/hw/gatekeeper.default.so -> libSoftGatekeeper.so
+  [BIN]  recovery/root/vendor/lib64/hw/gralloc.default.so (20752 bytes)
+  [BIN]  recovery/root/vendor/lib64/hw/hwcomposer.mt6771.so (875048 bytes)
+  [BIN]  recovery/root/vendor/lib64/hw/libSoftGatekeeper.so (29152 bytes)
+  [BIN]  recovery/root/vendor/lib64/hw/vendor.mediatek.hardware.keymaster_attestation@1.1-impl.so (20912 bytes)
+  [BIN]  recovery/root/vendor/lib64/hw/vendor.mediatek.hardware.mtkcodecservice@1.1-impl.so (79832 bytes)
+  [BIN]  recovery/root/vendor/lib64/hw/vendor.mediatek.hardware.mtkpower@1.1-impl.so (34736 bytes)
+  [BIN]  recovery/root/vendor/lib64/libMtkOmxCore.so (20128 bytes)
+  [BIN]  recovery/root/vendor/lib64/libMtkSpeechEnh.so (838880 bytes)
+  [BIN]  recovery/root/vendor/lib64/libTEECommon.so (24400 bytes)
+  [BIN]  recovery/root/vendor/lib64/libaal_mtk.so (262616 bytes)
+  [BIN]  recovery/root/vendor/lib64/libarmnn_ndk.mtk.so (15585552 bytes)
+  [BIN]  recovery/root/vendor/lib64/libaudiocompensationfilter_vendor.so (15888 bytes)
+  [BIN]  recovery/root/vendor/lib64/libaudiocompensationfilterc.so (20096 bytes)
+  [BIN]  recovery/root/vendor/lib64/libaudiofoundation.so (91200 bytes)
+  [BIN]  recovery/root/vendor/lib64/libbessound_hd_mtk_vendor.so (76920 bytes)
+  [BIN]  recovery/root/vendor/lib64/libbluetooth_audio_session.so (80184 bytes)
+  [BIN]  recovery/root/vendor/lib64/libbluetooth_audio_session_mediatek.so (88416 bytes)
+  [BIN]  recovery/root/vendor/lib64/libbluetooth_mtk.so (37704 bytes)
+  [BIN]  recovery/root/vendor/lib64/libbluetooth_mtk_pure.so (38048 bytes)
+  [BIN]  recovery/root/vendor/lib64/libbluetoothem_mtk.so (19928 bytes)
+  [BIN]  recovery/root/vendor/lib64/libcmdl_ndk.mtk.so (8504232 bytes)
+  [BIN]  recovery/root/vendor/lib64/libcvsd_mtk.so (47760 bytes)
+  [BIN]  recovery/root/vendor/lib64/libged.so (59120 bytes)
+  [BIN]  recovery/root/vendor/lib64/libgralloc_extra.so (24304 bytes)
+  [BIN]  recovery/root/vendor/lib64/libgralloc_metadata.so (11176 bytes)
+  [BIN]  recovery/root/vendor/lib64/libgralloctypes_mtk.so (19872 bytes)
+  [BIN]  recovery/root/vendor/lib64/libifcutils_mtk.so (11048 bytes)
+  [BIN]  recovery/root/vendor/lib64/libion_mtk.so (15304 bytes)
+  [BIN]  recovery/root/vendor/lib64/libion_ulit.so (10880 bytes)
+  [BIN]  recovery/root/vendor/lib64/libkeymaster4.so (87616 bytes)
+  [BIN]  recovery/root/vendor/lib64/libkeymaster4support.so (99160 bytes)
+  [BIN]  recovery/root/vendor/lib64/libkeymaster_messages.so (98200 bytes)
+  [BIN]  recovery/root/vendor/lib64/libkeymaster_portable.so (343384 bytes)
+  [BIN]  recovery/root/vendor/lib64/libmorpho_super_resolution.so (7935576 bytes)
+  [BIN]  recovery/root/vendor/lib64/libmsbc_mtk.so (27032 bytes)
+  [BIN]  recovery/root/vendor/lib64/libmtk-ril.so (4370760 bytes)
+  [BIN]  recovery/root/vendor/lib64/libmtk_drvb.so (18088 bytes)
+  [BIN]  recovery/root/vendor/lib64/libmtkares.so (10864 bytes)
+  [BIN]  recovery/root/vendor/lib64/libmtkcam.atmseventmgr.so (15960 bytes)
+  [BIN]  recovery/root/vendor/lib64/libmtkcam.eventcallback.so (15744 bytes)
+  [BIN]  recovery/root/vendor/lib64/libmtkcam.featurepipe.capture.so (1498680 bytes)
+  [BIN]  recovery/root/vendor/lib64/libmtkcam.featurepipe.depthmap.so (1471248 bytes)
+  [BIN]  recovery/root/vendor/lib64/libmtkcam.featurepipe.streaming.so (2316136 bytes)
+  [BIN]  recovery/root/vendor/lib64/libmtkcam.featurepipe.vsdof_util.so (92352 bytes)
+  [BIN]  recovery/root/vendor/lib64/libmtkcam.logicalmodule.so (1071648 bytes)
+  [BIN]  recovery/root/vendor/lib64/libmtkcam_3rdparty.core.so (403904 bytes)
+  [BIN]  recovery/root/vendor/lib64/libmtkcam_3rdparty.customer.so (380040 bytes)
+  [BIN]  recovery/root/vendor/lib64/libmtkcam_3rdparty.mtk.so (552088 bytes)
+  [BIN]  recovery/root/vendor/lib64/libmtkcam_3rdparty.so (11304 bytes)
+  [BIN]  recovery/root/vendor/lib64/libmtkcam_calibration_convertor.so (11480 bytes)
+  [BIN]  recovery/root/vendor/lib64/libmtkcam_calibration_provider.so (158000 bytes)
+  [BIN]  recovery/root/vendor/lib64/libmtkcam_debugutils.so (68680 bytes)
+  [BIN]  recovery/root/vendor/lib64/libmtkcam_device3_app.so (319400 bytes)
+  [BIN]  recovery/root/vendor/lib64/libmtkcam_device3_hal.so (244736 bytes)
+  [BIN]  recovery/root/vendor/lib64/libmtkcam_device3_hidl.so (182320 bytes)
+  [BIN]  recovery/root/vendor/lib64/libmtkcam_device3_hidlutils.so (55920 bytes)
+  [BIN]  recovery/root/vendor/lib64/libmtkcam_device3_utils.so (320024 bytes)
+  [BIN]  recovery/root/vendor/lib64/libmtkcam_devicesessionpolicy.so (37072 bytes)
+  [BIN]  recovery/root/vendor/lib64/libmtkcam_diputils.so (11288 bytes)
+  [BIN]  recovery/root/vendor/lib64/libmtkcam_dpe.so (75136 bytes)
+  [BIN]  recovery/root/vendor/lib64/libmtkcam_exif.so (74880 bytes)
+  [BIN]  recovery/root/vendor/lib64/libmtkcam_fdvt.so (1269760 bytes)
+  [BIN]  recovery/root/vendor/lib64/libmtkcam_featurepolicy.so (397496 bytes)
+  [BIN]  recovery/root/vendor/lib64/libmtkcam_featureutils.so (36960 bytes)
+  [BIN]  recovery/root/vendor/lib64/libmtkcam_fwkutils.so (82576 bytes)
+  [BIN]  recovery/root/vendor/lib64/libmtkcam_grallocutils.so (68824 bytes)
+  [BIN]  recovery/root/vendor/lib64/libmtkcam_hwnode.so (2660888 bytes)
+  [BIN]  recovery/root/vendor/lib64/libmtkcam_hwutils.so (386048 bytes)
+  [BIN]  recovery/root/vendor/lib64/libmtkcam_imem.so (41120 bytes)
+  [BIN]  recovery/root/vendor/lib64/libmtkcam_imgbuf.so (312240 bytes)
+  [BIN]  recovery/root/vendor/lib64/libmtkcam_mapping_mgr.so (68968 bytes)
+  [BIN]  recovery/root/vendor/lib64/libmtkcam_metadata.so (202344 bytes)
+  [BIN]  recovery/root/vendor/lib64/libmtkcam_metastore.so (812296 bytes)
+  [BIN]  recovery/root/vendor/lib64/libmtkcam_mfb.so (46272 bytes)
+  [BIN]  recovery/root/vendor/lib64/libmtkcam_modulefactory_aaa.so (16208 bytes)
+  [BIN]  recovery/root/vendor/lib64/libmtkcam_modulefactory_custom.so (11768 bytes)
+  [BIN]  recovery/root/vendor/lib64/libmtkcam_modulefactory_drv.so (11880 bytes)
+  [BIN]  recovery/root/vendor/lib64/libmtkcam_modulefactory_utils.so (11784 bytes)
+  [BIN]  recovery/root/vendor/lib64/libmtkcam_modulehelper.so (19784 bytes)
+  [BIN]  recovery/root/vendor/lib64/libmtkcam_owe.so (84032 bytes)
+  [BIN]  recovery/root/vendor/lib64/libmtkcam_pipeline.so (571240 bytes)
+  [BIN]  recovery/root/vendor/lib64/libmtkcam_pipeline_fbm.so (149416 bytes)
+  [BIN]  recovery/root/vendor/lib64/libmtkcam_pipelinemodel.so (81760 bytes)
+  [BIN]  recovery/root/vendor/lib64/libmtkcam_pipelinemodel_adapter.so (41928 bytes)
+  [BIN]  recovery/root/vendor/lib64/libmtkcam_pipelinemodel_capture.so (68480 bytes)
+  [BIN]  recovery/root/vendor/lib64/libmtkcam_pipelinemodel_session.so (443568 bytes)
+  [BIN]  recovery/root/vendor/lib64/libmtkcam_pipelinemodel_utils.so (296952 bytes)
+  [BIN]  recovery/root/vendor/lib64/libmtkcam_pipelinemodel_zsl.so (165264 bytes)
+  [BIN]  recovery/root/vendor/lib64/libmtkcam_pipelinepolicy-security.so (20848 bytes)
+  [BIN]  recovery/root/vendor/lib64/libmtkcam_pipelinepolicy-smvr.so (80608 bytes)
+  [BIN]  recovery/root/vendor/lib64/libmtkcam_pipelinepolicy.so (676080 bytes)
+  [BIN]  recovery/root/vendor/lib64/libmtkcam_pipelinepolicy_factory.so (45728 bytes)
+  [BIN]  recovery/root/vendor/lib64/libmtkcam_prerelease.so (71616 bytes)
+  [BIN]  recovery/root/vendor/lib64/libmtkcam_rsc.so (54464 bytes)
+  [BIN]  recovery/root/vendor/lib64/libmtkcam_scenariorecorder.so (95768 bytes)
+  [BIN]  recovery/root/vendor/lib64/libmtkcam_stdutils.so (143104 bytes)
+  [BIN]  recovery/root/vendor/lib64/libmtkcam_streamutils.so (264032 bytes)
+  [BIN]  recovery/root/vendor/lib64/libmtkcam_synchelper.so (122400 bytes)
+  [BIN]  recovery/root/vendor/lib64/libmtkcam_sysutils.so (89624 bytes)
+  [BIN]  recovery/root/vendor/lib64/libmtkcam_tuning_utils.so (113152 bytes)
+  [BIN]  recovery/root/vendor/lib64/libmtkcam_ulog.so (249712 bytes)
+  [BIN]  recovery/root/vendor/lib64/libmtkconfig.so (11424 bytes)
+  [BIN]  recovery/root/vendor/lib64/libmtkconfigutils.so (10864 bytes)
+  [BIN]  recovery/root/vendor/lib64/libmtkcutils.so (20208 bytes)
+  [BIN]  recovery/root/vendor/lib64/libmtkhardware_legacy.so (10864 bytes)
+  [BIN]  recovery/root/vendor/lib64/libmtklimiter_vendor.so (27184 bytes)
+  [BIN]  recovery/root/vendor/lib64/libmtknetutils.so (19736 bytes)
+  [BIN]  recovery/root/vendor/lib64/libmtkperf_client_vendor.so (15944 bytes)
+  [BIN]  recovery/root/vendor/lib64/libmtkproperty.so (11184 bytes)
+  [BIN]  recovery/root/vendor/lib64/libmtkrillog.so (11016 bytes)
+  [BIN]  recovery/root/vendor/lib64/libmtkrilutils.so (67048 bytes)
+  [BIN]  recovery/root/vendor/lib64/libmtkshifter_vendor.so (14488 bytes)
+  [BIN]  recovery/root/vendor/lib64/libmtksysutils.so (45624 bytes)
+  [BIN]  recovery/root/vendor/lib64/libmtktinyxml.so (66776 bytes)
+  [BIN]  recovery/root/vendor/lib64/libmtkutils.so (185168 bytes)
+  [BIN]  recovery/root/vendor/lib64/libnir_neon_driver_ndk.mtk.so (11103344 bytes)
+  [BIN]  recovery/root/vendor/lib64/libpuresoftkeymasterdevice.so (47080 bytes)
+  [BIN]  recovery/root/vendor/lib64/librilfusion.so (829352 bytes)
+  [BIN]  recovery/root/vendor/lib64/libsoft_attestation_cert.so (19504 bytes)
+  [BIN]  recovery/root/vendor/lib64/libtflite_mtk.so (3053176 bytes)
+  [BIN]  recovery/root/vendor/lib64/libtflite_mtk_static_R.so (3481952 bytes)
+  [BIN]  recovery/root/vendor/lib64/mtkcam/libmtkcam_streaminfo_plugin-p1stt.so (20944 bytes)
+  [BIN]  recovery/root/vendor/lib64/soundfx/libaudiopreprocessing_mtk.so (29128 bytes)
+  [BIN]  recovery/root/vendor/lib64/vendor.mediatek.hardware.keymaster_attestation@1.0.so (72056 bytes)
+  [BIN]  recovery/root/vendor/lib64/vendor.mediatek.hardware.keymaster_attestation@1.1.so (80920 bytes)
+  [BIN]  recovery/root/vendor/lib64/vendor.mediatek.hardware.mtkcodecservice@1.1.so (136312 bytes)
+  [BIN]  recovery/root/vendor/lib64/vendor.mediatek.hardware.mtkpower@1.0.so (127688 bytes)
+  [BIN]  recovery/root/vendor/lib64/vendor.mediatek.hardware.mtkpower@1.1.so (179568 bytes)
+  [BIN]  recovery/root/vendor/lib64/vendor.mediatek.hardware.mtkradioex@2.0.so (2814056 bytes)
+  [BIN]  recovery/root/vendor/lib64/vendor.mediatek.hardware.mtkradioex@2.1.so (909584 bytes)
+  [BIN]  recovery/root/vendor/lib64/vendor.mediatek.hardware.mtkradioex@2.2.so (937792 bytes)
+  [BIN]  recovery/root/vendor/lib64/vendor.microtrust.hardware.tface@1.0.so (108616 bytes)
+
+================================================================================
+FILE: Android.bp
+================================================================================
+//
+// Copyright (C) 2026 The Android Open Source Project
+// Copyright (C) 2026 SebaUbuntu's TWRP device tree generator
+//
+// SPDX-License-Identifier: Apache-2.0
+//
+
+soong_namespace {
+}
+
+================================================================================
+FILE: Android.mk
+================================================================================
+#
+# Copyright (C) 2026 The Android Open Source Project
+# Copyright (C) 2026 SebaUbuntu's TWRP device tree generator
+#
+# SPDX-License-Identifier: Apache-2.0
+#
+
+LOCAL_PATH := $(call my-dir)
+
+ifeq ($(TARGET_DEVICE),helio_30)
+include $(call all-subdir-makefiles,$(LOCAL_PATH))
+endif
+
+================================================================================
+FILE: AndroidProducts.mk
+================================================================================
+#
+# Copyright (C) 2026 The Android Open Source Project
+# Copyright (C) 2026 SebaUbuntu's TWRP device tree generator
+#
+# SPDX-License-Identifier: Apache-2.0
+#
+
+PRODUCT_MAKEFILES := \
+    $(LOCAL_DIR)/omni_helio_30.mk
+
+COMMON_LUNCH_CHOICES := \
+    omni_helio_30-user \
+    omni_helio_30-userdebug \
+    omni_helio_30-eng
+
+================================================================================
+FILE: BoardConfig.mk
+================================================================================
+#
+# Copyright (C) 2026 The Android Open Source Project
+# Copyright (C) 2026 SebaUbuntu's TWRP device tree generator
+#
+# SPDX-License-Identifier: Apache-2.0
+#
+
+DEVICE_PATH := device/symphony/helio_30
+
+# For building with minimal manifest
+ALLOW_MISSING_DEPENDENCIES := true
+
+# A/B
+AB_OTA_UPDATER := true
+AB_OTA_PARTITIONS += \
+    vendor \
+    product \
+    boot \
+    vbmeta_system \
+    vbmeta_vendor \
+    system
+BOARD_USES_RECOVERY_AS_BOOT := true
+
+# Architecture
+TARGET_ARCH := arm64
+TARGET_ARCH_VARIANT := armv8-a
+TARGET_CPU_ABI := arm64-v8a
+TARGET_CPU_ABI2 := 
+TARGET_CPU_VARIANT := generic
+TARGET_CPU_VARIANT_RUNTIME := cortex-a53
+
+TARGET_2ND_ARCH := arm
+TARGET_2ND_ARCH_VARIANT := armv7-a-neon
+TARGET_2ND_CPU_ABI := armeabi-v7a
+TARGET_2ND_CPU_ABI2 := armeabi
+TARGET_2ND_CPU_VARIANT := generic
+TARGET_2ND_CPU_VARIANT_RUNTIME := cortex-a53
+
+# APEX
+DEXPREOPT_GENERATE_APEX_IMAGE := true
+
+# Bootloader
+TARGET_BOOTLOADER_BOARD_NAME := k71v1_64_bsp
+TARGET_NO_BOOTLOADER := true
+
+# Display
+TARGET_SCREEN_DENSITY := 480
+
+# Kernel
+BOARD_BOOTIMG_HEADER_VERSION := 2
+BOARD_KERNEL_BASE := 0x40078000
+BOARD_KERNEL_CMDLINE := bootopt=64S3,32N2,64N2 buildvariant=user
+BOARD_KERNEL_PAGESIZE := 2048
+BOARD_RAMDISK_OFFSET := 0x14f88000
+BOARD_KERNEL_TAGS_OFFSET := 0x13f88000
+BOARD_MKBOOTIMG_ARGS += --header_version $(BOARD_BOOTIMG_HEADER_VERSION)
+BOARD_MKBOOTIMG_ARGS += --ramdisk_offset $(BOARD_RAMDISK_OFFSET)
+BOARD_MKBOOTIMG_ARGS += --tags_offset $(BOARD_KERNEL_TAGS_OFFSET)
+BOARD_KERNEL_IMAGE_NAME := Image
+BOARD_INCLUDE_DTB_IN_BOOTIMG := true
+TARGET_KERNEL_CONFIG := helio_30_defconfig
+TARGET_KERNEL_SOURCE := kernel/symphony/helio_30
+
+# Kernel - prebuilt
+TARGET_FORCE_PREBUILT_KERNEL := true
+ifeq ($(TARGET_FORCE_PREBUILT_KERNEL),true)
+TARGET_PREBUILT_KERNEL := $(DEVICE_PATH)/prebuilt/kernel
+TARGET_PREBUILT_DTB := $(DEVICE_PATH)/prebuilt/dtb.img
+BOARD_MKBOOTIMG_ARGS += --dtb $(TARGET_PREBUILT_DTB)
+BOARD_INCLUDE_DTB_IN_BOOTIMG := 
+endif
+
+# Partitions
+BOARD_FLASH_BLOCK_SIZE := 131072 # (BOARD_KERNEL_PAGESIZE * 64)
+BOARD_BOOTIMAGE_PARTITION_SIZE := 33554432
+BOARD_RECOVERYIMAGE_PARTITION_SIZE := 33554432
+BOARD_HAS_LARGE_FILESYSTEM := true
+BOARD_SYSTEMIMAGE_PARTITION_TYPE := ext4
+BOARD_USERDATAIMAGE_FILE_SYSTEM_TYPE := ext4
+BOARD_VENDORIMAGE_FILE_SYSTEM_TYPE := ext4
+TARGET_COPY_OUT_VENDOR := vendor
+BOARD_SUPER_PARTITION_SIZE := 9126805504 # TODO: Fix hardcoded value
+BOARD_SUPER_PARTITION_GROUPS := symphony_dynamic_partitions
+BOARD_SYMPHONY_DYNAMIC_PARTITIONS_PARTITION_LIST := system vendor product
+BOARD_SYMPHONY_DYNAMIC_PARTITIONS_SIZE := 9122611200 # TODO: Fix hardcoded value
+
+# Platform
+TARGET_BOARD_PLATFORM := mt6771
+
+# Recovery
+TARGET_USERIMAGES_USE_EXT4 := true
+TARGET_USERIMAGES_USE_F2FS := true
+
+# Security patch level
+VENDOR_SECURITY_PATCH := 2021-08-01
+
+# Verified Boot
+BOARD_AVB_ENABLE := true
+BOARD_AVB_MAKE_VBMETA_IMAGE_ARGS += --flags 3
+
+# Hack: prevent anti rollback
+PLATFORM_SECURITY_PATCH := 2099-12-31
+VENDOR_SECURITY_PATCH := 2099-12-31
+PLATFORM_VERSION := 16.1.0
+
+# TWRP Configuration
+TW_THEME := portrait_hdpi
+TW_EXTRA_LANGUAGES := true
+TW_SCREEN_BLANK_ON_BOOT := true
+TW_INPUT_BLACKLIST := "hbtp_vm"
+TW_USE_TOOLBOX := true
+TW_INCLUDE_REPACKTOOLS := true
+
+# MT6771 Recovery-as-Boot, unstripped .so preservation, and GUI display settings
+BUILD_BROKEN_ELF_PREBUILT_PRODUCT_COPY_FILES := true
+BOARD_USES_RECOVERY_AS_BOOT := true
+TARGET_NO_RECOVERY := true
+BOARD_USES_METADATA_PARTITION := true
+TARGET_RECOVERY_PIXEL_FORMAT := RGBA_8888
+TW_BRIGHTNESS_PATH := "/sys/class/leds/lcd-backlight/brightness"
+TW_MAX_BRIGHTNESS := 255
+TW_DEFAULT_BRIGHTNESS := 120
+TW_EXCLUDE_DEFAULT_USB_INIT := true
+BOARD_INCLUDE_RECOVERY_DTBO := true
+BOARD_PREBUILT_DTBOIMAGE := $(DEVICE_PATH)/prebuilt/dtbo.img
+BOARD_SUPER_PARTITION_SIZE := 6442450944
+
+================================================================================
+FILE: README.md
+================================================================================
+# Android device tree for Symphony helio 30 (helio_30)
+
+```
+#
+# Copyright (C) 2026 The Android Open Source Project
+# Copyright (C) 2026 SebaUbuntu's TWRP device tree generator
+#
+# SPDX-License-Identifier: Apache-2.0
+#
+```
+
+================================================================================
+FILE: device.mk
+================================================================================
+#
+# Copyright (C) 2026 The Android Open Source Project
+# Copyright (C) 2026 SebaUbuntu's TWRP device tree generator
+#
+# SPDX-License-Identifier: Apache-2.0
+#
+
+LOCAL_PATH := device/symphony/helio_30
+# A/B
+AB_OTA_POSTINSTALL_CONFIG += \
+    RUN_POSTINSTALL_system=true \
+    POSTINSTALL_PATH_system=system/bin/otapreopt_script \
+    FILESYSTEM_TYPE_system=ext4 \
+    POSTINSTALL_OPTIONAL_system=true
+
+# Boot control HAL
+PRODUCT_PACKAGES += \
+    android.hardware.boot@1.0-impl \
+    android.hardware.boot@1.0-service
+
+PRODUCT_PACKAGES += \
+    bootctrl.mt6771
+
+PRODUCT_STATIC_BOOT_CONTROL_HAL := \
+    bootctrl.mt6771 \
+    libgptutils \
+    libz \
+    libcutils
+
+PRODUCT_PACKAGES += \
+    otapreopt_script \
+    cppreopts.sh \
+    update_engine \
+    update_verifier \
+    update_engine_sideload
+
+================================================================================
+FILE: extract-files.sh
+================================================================================
+#!/bin/bash
+#
+# Copyright (C) 2016 The CyanogenMod Project
+# Copyright (C) 2017-2020 The LineageOS Project
+#
+# SPDX-License-Identifier: Apache-2.0
+#
+
+set -e
+
+DEVICE=helio_30
+VENDOR=symphony
+
+# Load extract_utils and do some sanity checks
+MY_DIR="${BASH_SOURCE%/*}"
+if [[ ! -d "${MY_DIR}" ]]; then MY_DIR="${PWD}"; fi
+
+ANDROID_ROOT="${MY_DIR}/../../.."
+
+HELPER="${ANDROID_ROOT}/tools/extract-utils/extract_utils.sh"
+if [ ! -f "${HELPER}" ]; then
+    echo "Unable to find helper script at ${HELPER}"
+    exit 1
+fi
+source "${HELPER}"
+
+# Default to sanitizing the vendor folder before extraction
+CLEAN_VENDOR=true
+
+KANG=
+SECTION=
+
+while [ "${#}" -gt 0 ]; do
+    case "${1}" in
+        -n | --no-cleanup )
+                CLEAN_VENDOR=false
+                ;;
+        -k | --kang )
+                KANG="--kang"
+                ;;
+        -s | --section )
+                SECTION="${2}"; shift
+                CLEAN_VENDOR=false
+                ;;
+        * )
+                SRC="${1}"
+                ;;
+    esac
+    shift
+done
+
+if [ -z "${SRC}" ]; then
+    SRC="adb"
+fi
+
+# Initialize the helper
+setup_vendor "${DEVICE}" "${VENDOR}" "${ANDROID_ROOT}" false "${CLEAN_VENDOR}"
+
+extract "${MY_DIR}/proprietary-files.txt" "${SRC}" "${KANG}" --section "${SECTION}"
+
+"${MY_DIR}/setup-makefiles.sh"
+
+================================================================================
+FILE: omni_helio_30.mk
+================================================================================
+#
+# Copyright (C) 2026 The Android Open Source Project
+# Copyright (C) 2026 SebaUbuntu's TWRP device tree generator
+#
+# SPDX-License-Identifier: Apache-2.0
+#
+
+# Inherit from those products. Most specific first.
+$(call inherit-product, $(SRC_TARGET_DIR)/product/core_64_bit.mk)
+$(call inherit-product, $(SRC_TARGET_DIR)/product/full_base_telephony.mk)
+
+# Inherit some common Omni stuff.
+$(call inherit-product, vendor/omni/config/common.mk)
+
+# Inherit from helio_30 device
+$(call inherit-product, device/symphony/helio_30/device.mk)
+
+PRODUCT_DEVICE := helio_30
+PRODUCT_NAME := omni_helio_30
+PRODUCT_BRAND := Symphony
+PRODUCT_MODEL := helio 30
+PRODUCT_MANUFACTURER := symphony
+
+PRODUCT_GMS_CLIENTID_BASE := android-symphonyedison
+
+PRODUCT_BUILD_PROP_OVERRIDES += \
+    PRIVATE_BUILD_DESC="full_k71v1_64_bsp-user 11 RP1A.200720.011 1683604363 release-keys"
+
+BUILD_FINGERPRINT := Symphony/helio_30/helio_30:11/RP1A.200720.011/1683604363:user/release-keys
+
+================================================================================
+FILE: recovery/root/init.recovery.mt6771.rc
+================================================================================
+on init
+    setprop sys.usb.configfs 1
+    setprop sys.usb.ffs.aio_compat 1
+
+on fs && property:ro.debuggable=0
+    # distinguish USB shoulde connect or not, i.e. CDP vs SDP
+    write /sys/class/udc/musb-hdrc/device/cmode 2
+    # set charging free due to it wait for USB activation
+    start adbd
+
+on post-fs
+    # Support A/B feature for EMMC and UFS boot region
+    wait /dev/block/mmcblk0boot0 2
+    symlink /dev/block/sda /dev/block/mmcblk0boot0
+    symlink /dev/block/sdb /dev/block/mmcblk0boot1
+    symlink /dev/block/mmcblk0boot0 /dev/block/by-name/preloader_a
+    symlink /dev/block/mmcblk0boot1 /dev/block/by-name/preloader_b
+
+
+    # Support A/B feature for combo emmc and ufs OTA update
+    symlink /dev/block/by-name/preloader_a /dev/block/by-name/preloader_emmc_a
+    symlink /dev/block/by-name/preloader_b /dev/block/by-name/preloader_emmc_b
+    symlink /dev/block/by-name/preloader_a /dev/block/by-name/preloader_ufs_a
+    symlink /dev/block/by-name/preloader_b /dev/block/by-name/preloader_ufs_b
+
+    exec u:r:update_engine:s0 root root -- /system/bin/mtk_plpath_utils
+
+================================================================================
+FILE: recovery/root/vendor/lib/modules/modules.alias
+================================================================================
+# Aliases extracted from modules themselves.
+alias sdio:c*v037Ad018A* wmt_drv
+alias sdio:c*v037Ad018B* wmt_drv
+alias sdio:c*v037Ad018C* wmt_drv
+alias sdio:c*v037Ad6619* wmt_drv
+alias sdio:c*v037Ad020A* wmt_drv
+alias sdio:c*v037Ad020B* wmt_drv
+alias sdio:c*v037Ad020C* wmt_drv
+alias sdio:c*v037Ad5921* wmt_drv
+alias sdio:c*v037Ad6628* wmt_drv
+alias sdio:c*v037Ad6630* wmt_drv
+alias sdio:c*v037Ad6602* wmt_drv
+alias sdio:c*v037Ad6632* wmt_drv
+
+================================================================================
+FILE: recovery/root/vendor/lib/modules/modules.dep
+================================================================================
+/vendor/lib/modules/bt_drv.ko: /vendor/lib/modules/wmt_drv.ko
+/vendor/lib/modules/fpsgo.ko:
+/vendor/lib/modules/met.ko:
+/vendor/lib/modules/wlan_drv_gen3.ko: /vendor/lib/modules/wmt_chrdev_wifi.ko /vendor/lib/modules/wmt_drv.ko
+/vendor/lib/modules/gps_drv.ko: /vendor/lib/modules/wmt_drv.ko
+/vendor/lib/modules/wmt_drv.ko:
+/vendor/lib/modules/fmradio_drv.ko: /vendor/lib/modules/wmt_drv.ko
+/vendor/lib/modules/kheaders.ko:
+/vendor/lib/modules/wmt_chrdev_wifi.ko: /vendor/lib/modules/wmt_drv.ko
+
+================================================================================
+FILE: recovery/root/vendor/lib/modules/modules.load
+================================================================================
+kheaders.ko
+bt_drv.ko
+wmt_drv.ko
+fmradio_drv.ko
+gps_drv.ko
+wmt_chrdev_wifi.ko
+wlan_drv_gen3.ko
+fpsgo.ko
+met.ko
+
+================================================================================
+FILE: recovery/root/vendor/lib/modules/modules.softdep
+================================================================================
+# Soft dependencies extracted from modules themselves.
+
+================================================================================
+FILE: recovery.fstab
+================================================================================
+/system                   ext4     system                                                   flags=display=system;logical;slotselect
+/vendor                   ext4     vendor                                                   flags=display=vendor;logical;slotselect
+/product                  ext4     product                                                  flags=display=product;logical;slotselect
+/metadata                 ext4     /dev/block/platform/bootdevice/by-name/md_udc            flags=display=metadata
+/data                     f2fs     /dev/block/platform/bootdevice/by-name/userdata          flags=display=data
+/mnt/vendor/protect_f     ext4     /dev/block/platform/bootdevice/by-name/protect1          flags=display=protect_f
+/mnt/vendor/protect_s     ext4     /dev/block/platform/bootdevice/by-name/protect2          flags=display=protect_s
+/mnt/vendor/nvdata        ext4     /dev/block/platform/bootdevice/by-name/nvdata            flags=display=nvdata
+/mnt/vendor/nvcfg         ext4     /dev/block/platform/bootdevice/by-name/nvcfg             flags=display=nvcfg
+/mnt/vendor/persist       ext4     /dev/block/platform/bootdevice/by-name/persist           flags=display=persist
+auto                      auto     /devices/platform/externdevice*                          flags=display=auto
+auto                      vfat     /devices/platform/usb3_xhci*                             flags=display=auto
+/persistent               emmc     /dev/block/platform/bootdevice/by-name/frp               flags=display=persistent
+/nvram                    emmc     /dev/block/platform/bootdevice/by-name/nvram             flags=display=nvram
+/proinfo                  emmc     /dev/block/platform/bootdevice/by-name/proinfo           flags=display=proinfo
+/bootloader               emmc     /dev/block/platform/bootdevice/by-name/lk                flags=display=bootloader
+/bootloader2              emmc     /dev/block/platform/bootdevice/by-name/lk2               flags=display=bootloader2
+/misc                     emmc     /dev/block/platform/bootdevice/by-name/para              flags=display=misc
+/boot                     emmc     /dev/block/platform/bootdevice/by-name/boot              flags=display=boot;slotselect
+/vbmeta_vendor            emmc     /dev/block/platform/bootdevice/by-name/vbmeta_vendor     flags=display=vbmeta_vendor;slotselect
+/vbmeta_system            emmc     /dev/block/platform/bootdevice/by-name/vbmeta_system     flags=display=vbmeta_system;slotselect
+/logo                     emmc     /dev/block/platform/bootdevice/by-name/logo              flags=display=logo
+/expdb                    emmc     /dev/block/platform/bootdevice/by-name/expdb             flags=display=expdb
+/seccfg                   emmc     /dev/block/platform/bootdevice/by-name/seccfg            flags=display=seccfg
+/tee1                     emmc     /dev/block/platform/bootdevice/by-name/tee1              flags=display=tee1
+/tee2                     emmc     /dev/block/platform/bootdevice/by-name/tee2              flags=display=tee2
+/scp1                     emmc     /dev/block/platform/bootdevice/by-name/scp1              flags=display=scp1
+/scp2                     emmc     /dev/block/platform/bootdevice/by-name/scp2              flags=display=scp2
+/sspm_1                   emmc     /dev/block/platform/bootdevice/by-name/sspm_1            flags=display=sspm_1
+/sspm_2                   emmc     /dev/block/platform/bootdevice/by-name/sspm_2            flags=display=sspm_2
+/md1img                   emmc     /dev/block/platform/bootdevice/by-name/md1img            flags=display=md1img
+/md1dsp                   emmc     /dev/block/platform/bootdevice/by-name/md1dsp            flags=display=md1dsp
+/md1arm7                  emmc     /dev/block/platform/bootdevice/by-name/md1arm7           flags=display=md1arm7
+/md3img                   emmc     /dev/block/platform/bootdevice/by-name/md3img            flags=display=md3img
+/cam_vpu1                 emmc     /dev/block/platform/bootdevice/by-name/cam_vpu1          flags=display=cam_vpu1
+/cam_vpu2                 emmc     /dev/block/platform/bootdevice/by-name/cam_vpu2          flags=display=cam_vpu2
+/cam_vpu3                 emmc     /dev/block/platform/bootdevice/by-name/cam_vpu3          flags=display=cam_vpu3
+/gz1                      emmc     /dev/block/platform/bootdevice/by-name/gz1               flags=display=gz1
+/gz2                      emmc     /dev/block/platform/bootdevice/by-name/gz2               flags=display=gz2
+/spmfw                    emmc     /dev/block/platform/bootdevice/by-name/spmfw             flags=display=spmfw
+/boot_para                emmc     /dev/block/platform/bootdevice/by-name/boot_para         flags=display=boot_para
+/odmdtbo                  emmc     /dev/block/platform/bootdevice/by-name/odmdtbo           flags=display=odmdtbo
+/dtbo                     emmc     /dev/block/platform/bootdevice/by-name/dtbo              flags=display=dtbo
+/otp                      emmc     /dev/block/platform/bootdevice/by-name/otp               flags=display=otp
+/vbmeta                   emmc     /dev/block/platform/bootdevice/by-name/vbmeta            flags=display=vbmeta
+
+================================================================================
+FILE: setup-makefiles.sh
+================================================================================
+#!/bin/bash
+#
+# Copyright (C) 2016 The CyanogenMod Project
+# Copyright (C) 2017-2020 The LineageOS Project
+#
+# SPDX-License-Identifier: Apache-2.0
+#
+
+set -e
+
+DEVICE=helio_30
+VENDOR=symphony
+
+# Load extract_utils and do some sanity checks
+MY_DIR="${BASH_SOURCE%/*}"
+if [[ ! -d "${MY_DIR}" ]]; then MY_DIR="${PWD}"; fi
+
+ANDROID_ROOT="${MY_DIR}/../../.."
+
+HELPER="${ANDROID_ROOT}/tools/extract-utils/extract_utils.sh"
+if [ ! -f "${HELPER}" ]; then
+    echo "Unable to find helper script at ${HELPER}"
+    exit 1
+fi
+source "${HELPER}"
+
+# Initialize the helper
+setup_vendor "${DEVICE}" "${VENDOR}" "${ANDROID_ROOT}"
+
+# Warning headers and guards
+write_headers
+
+write_makefiles "${MY_DIR}/proprietary-files.txt" true
+
+# Finish
+write_footers
+
+================================================================================
+FILE: stock_vendor_fstab_reference/fstab.enableswap
+================================================================================
+/dev/block/zram0 none swap defaults zramsize=55%
+
+================================================================================
+FILE: stock_vendor_fstab_reference/fstab.mt6771
+================================================================================
+# 1 "vendor/mediatek/proprietary/hardware/fstab/mt6771/fstab.in.mt6771"
+# 1 "<built-in>" 1
+# 1 "<built-in>" 3
+# 341 "<built-in>" 3
+# 1 "<command line>" 1
+# 1 "<built-in>" 2
+# 1 "vendor/mediatek/proprietary/hardware/fstab/mt6771/fstab.in.mt6771" 2
+# 149 "vendor/mediatek/proprietary/hardware/fstab/mt6771/fstab.in.mt6771"
+system /system ext4 ro wait,slotselect,avb=vbmeta_system,logical,first_stage_mount,avb_keys=/avb/q-gsi.avbpubkey:/avb/r-gsi.avbpubkey:/avb/s-gsi.avbpubkey
+
+vendor /vendor ext4 ro wait,slotselect,avb,logical,first_stage_mount
+
+
+product /product ext4 ro wait,slotselect,avb,logical,first_stage_mount
+
+
+
+
+
+/dev/block/platform/bootdevice/by-name/md_udc /metadata ext4 noatime,nosuid,nodev,discard wait,check,formattable,first_stage_mount
+
+/dev/block/platform/bootdevice/by-name/userdata /data f2fs noatime,nosuid,nodev,discard,noflush_merge,reserve_root=134217,resgid=1065,inlinecrypt wait,check,formattable,quota,latemount,resize,reservedsize=128m,checkpoint=fs,fileencryption=aes-256-xts:aes-256-cts:v2,keydirectory=/metadata/vold/metadata_encryption
+
+
+
+/dev/block/platform/bootdevice/by-name/protect1 /mnt/vendor/protect_f ext4 noatime,nosuid,nodev,noauto_da_alloc,commit=1,nodelalloc wait,check,formattable
+/dev/block/platform/bootdevice/by-name/protect2 /mnt/vendor/protect_s ext4 noatime,nosuid,nodev,noauto_da_alloc,commit=1,nodelalloc wait,check,formattable
+/dev/block/platform/bootdevice/by-name/nvdata /mnt/vendor/nvdata ext4 noatime,nosuid,nodev,noauto_da_alloc,commit=1,nodelalloc wait,check,formattable
+/dev/block/platform/bootdevice/by-name/nvcfg /mnt/vendor/nvcfg ext4 noatime,nosuid,nodev,noauto_da_alloc,commit=1,nodelalloc wait,check,formattable
+
+
+/dev/block/platform/bootdevice/by-name/persist /mnt/vendor/persist ext4 noatime,nosuid,nodev,noauto_da_alloc,commit=1,nodelalloc wait,check,formattable
+
+
+/devices/platform/externdevice* auto auto defaults voldmanaged=sdcard1:auto,encryptable=userdata
+/devices/platform/usb3_xhci* auto vfat defaults voldmanaged=usbotg:auto
+
+/dev/block/platform/bootdevice/by-name/frp /persistent emmc defaults defaults
+
+/dev/block/platform/bootdevice/by-name/nvram /nvram emmc defaults defaults
+/dev/block/platform/bootdevice/by-name/proinfo /proinfo emmc defaults defaults
+/dev/block/platform/bootdevice/by-name/lk /bootloader emmc defaults defaults
+/dev/block/platform/bootdevice/by-name/lk2 /bootloader2 emmc defaults defaults
+/dev/block/platform/bootdevice/by-name/para /misc emmc defaults defaults
+
+
+
+
+/dev/block/platform/bootdevice/by-name/boot /boot emmc defaults first_stage_mount,nofail,slotselect
+
+
+
+
+
+/dev/block/platform/bootdevice/by-name/vbmeta_vendor /vbmeta_vendor emmc defaults first_stage_mount,nofail,slotselect
+/dev/block/platform/bootdevice/by-name/vbmeta_system /vbmeta_system emmc defaults first_stage_mount,nofail,slotselect,avb=vbmeta
+
+/dev/block/platform/bootdevice/by-name/logo /logo emmc defaults defaults
+/dev/block/platform/bootdevice/by-name/expdb /expdb emmc defaults defaults
+/dev/block/platform/bootdevice/by-name/seccfg /seccfg emmc defaults defaults
+
+/dev/block/platform/bootdevice/by-name/tee1 /tee1 emmc defaults defaults
+/dev/block/platform/bootdevice/by-name/tee2 /tee2 emmc defaults defaults
+
+
+/dev/block/platform/bootdevice/by-name/scp1 /scp1 emmc defaults defaults
+/dev/block/platform/bootdevice/by-name/scp2 /scp2 emmc defaults defaults
+
+
+/dev/block/platform/bootdevice/by-name/sspm_1 /sspm_1 emmc defaults defaults
+/dev/block/platform/bootdevice/by-name/sspm_2 /sspm_2 emmc defaults defaults
+
+
+
+
+/dev/block/platform/bootdevice/by-name/md1img /md1img emmc defaults defaults
+/dev/block/platform/bootdevice/by-name/md1dsp /md1dsp emmc defaults defaults
+/dev/block/platform/bootdevice/by-name/md1arm7 /md1arm7 emmc defaults defaults
+/dev/block/platform/bootdevice/by-name/md3img /md3img emmc defaults defaults
+
+/dev/block/platform/bootdevice/by-name/cam_vpu1 /cam_vpu1 emmc defaults defaults
+/dev/block/platform/bootdevice/by-name/cam_vpu2 /cam_vpu2 emmc defaults defaults
+/dev/block/platform/bootdevice/by-name/cam_vpu3 /cam_vpu3 emmc defaults defaults
+
+/dev/block/platform/bootdevice/by-name/gz1 /gz1 emmc defaults defaults
+/dev/block/platform/bootdevice/by-name/gz2 /gz2 emmc defaults defaults
+
+/dev/block/platform/bootdevice/by-name/spmfw /spmfw emmc defaults defaults
+
+
+
+
+/dev/block/platform/bootdevice/by-name/boot_para /boot_para emmc defaults defaults
+
+/dev/block/platform/bootdevice/by-name/odmdtbo /odmdtbo emmc defaults defaults
+/dev/block/platform/bootdevice/by-name/dtbo /dtbo emmc defaults defaults
+
+
+/dev/block/platform/bootdevice/by-name/otp /otp emmc defaults defaults
+
+
+/dev/block/platform/bootdevice/by-name/vbmeta /vbmeta emmc defaults defaults
+
+================================================================================
+FILE: vendorsetup.sh
+================================================================================
+#
+# Copyright (C) 2026 The Android Open Source Project
+# Copyright (C) 2026 SebaUbuntu's TWRP device tree generator
+#
+# SPDX-License-Identifier: Apache-2.0
+#
+
+add_lunch_combo omni_helio_30-user
+add_lunch_combo omni_helio_30-userdebug
+add_lunch_combo omni_helio_30-eng
+
