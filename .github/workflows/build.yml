@@ -3,24 +3,21 @@ name: Build TWRP - Symphony Helio 30
 on:
   workflow_dispatch:
   push:
-    branches:
-      - main
+    branches: [main]
     paths:
       - ".github/workflows/build.yml"
-      - "BoardConfig.mk"
-      - "AndroidProducts.mk"
-      - "omni_helio_30.mk"
-      - "device.mk"
+      - "*.mk"
+      - "recovery.fstab"
       - "recovery/**"
       - "prebuilt/**"
-      - "recovery.fstab"
+      - "scripts/**"
 
 permissions:
   contents: read
 
 concurrency:
   group: twrp-helio-30-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   build:
@@ -28,13 +25,15 @@ jobs:
     timeout-minutes: 360
 
     steps:
-      # Free the runner before checking out the device tree or syncing Android.
+      # Must run before checkout. It mounts the large volume on $GITHUB_WORKSPACE,
+      # so the Android source has to live inside the workspace.
       - name: Free runner disk space
-        uses: easimon/maximize-build-space@master
+        uses: easimon/maximize-build-space@v10
         with:
           root-reserve-mb: 8192
           swap-size-mb: 12288
           remove-dotnet: true
+          remove-android: true
           remove-haskell: true
           remove-codeql: true
           remove-docker-images: true
@@ -42,119 +41,102 @@ jobs:
       - name: Check out device tree
         uses: actions/checkout@v4
         with:
-          fetch-depth: 1
+          path: device-tree
 
       - name: Validate device tree
-        shell: bash
+        working-directory: device-tree
         run: |
-          set -euxo pipefail
-          test -s BoardConfig.mk
-          test -s AndroidProducts.mk
-          test -s omni_helio_30.mk
-          test -s device.mk
-          test -s recovery.fstab
-          test -s prebuilt/kernel
-          test -s prebuilt/dtb.img
-          test -s prebuilt/dtbo.img
-          grep -q 'BOARD_USES_RECOVERY_AS_BOOT := true' BoardConfig.mk
-          grep -q 'TARGET_NO_RECOVERY := true' BoardConfig.mk
-          grep -q 'PRODUCT_NAME := omni_helio_30' omni_helio_30.mk
-          echo "Device tree validation passed."
-          df -h
+          for f in BoardConfig.mk device.mk twrp_helio_30.mk recovery.fstab \
+                   prebuilt/kernel prebuilt/dtb.img prebuilt/dtbo.img; do
+            test -s "$f" || { echo "::error::Missing or empty file: $f"; exit 1; }
+          done
 
       - name: Install build dependencies
-        shell: bash
         run: |
-          set -euxo pipefail
           export DEBIAN_FRONTEND=noninteractive
-          sudo apt-get -o Acquire::Retries=3 -o DPkg::Lock::Timeout=120 update
-          packages=(
-            bc bison build-essential ccache curl flex g++-multilib gcc-multilib
-            git git-lfs gnupg gperf imagemagick lib32readline-dev lib32z1-dev
-            libelf-dev liblz4-tool libncurses5-dev libsdl1.2-dev libssl-dev
-            libxml2 libxml2-utils lzop pngcrush rsync schedtool squashfs-tools
-            xsltproc zip zlib1g-dev python-is-python3 python3
-          )
-          for attempt in 1 2 3; do
-            if sudo apt-get -o Acquire::Retries=3 -o DPkg::Lock::Timeout=120 install -y --no-install-recommends "${packages[@]}"; then
-              break
-            fi
-            if [ "$attempt" -eq 3 ]; then
-              echo "Dependency installation failed after 3 attempts."
-              exit 1
-            fi
-            sudo apt-get clean
-            sleep 10
-          done
+          apt_get() { sudo apt-get -o Acquire::Retries=3 -o DPkg::Lock::Timeout=120 "$@"; }
+          apt_get update
+          apt_get install -y --no-install-recommends \
+            bc bison build-essential ccache curl flex g++-multilib gcc-multilib \
+            git git-lfs gnupg gperf imagemagick lib32ncurses5-dev lib32readline-dev \
+            lib32z1-dev libelf-dev liblz4-tool libncurses5 libncurses5-dev \
+            libsdl1.2-dev libssl-dev libxml2 libxml2-utils lzop pngcrush rsync \
+            schedtool squashfs-tools unzip xsltproc zip zlib1g-dev python3 python-is-python3
           sudo apt-get clean
 
       - name: Install repo launcher
         run: |
-          sudo install -d -m 0755 /usr/local/bin
-          curl -fsSL https://storage.googleapis.com/git-repo-downloads/repo -o /tmp/repo
-          gpg --keyserver hkps://keyserver.ubuntu.com --recv-keys              6A030B21BA07F4FB
-          chmod +x /tmp/repo
-          sudo install -m 0755 /tmp/repo /usr/local/bin/repo
-          repo version
-
-      - name: Initialize TWRP source
-        working-directory: ${{ runner.temp }}
-        run: |
-          mkdir -p android
-          cd android
-          git config --global user.name "GitHub Actions"
-          git config --global user.email "actions@github.com"
-          repo init -u https://github.com/minimal-manifest-twrp/platform_manifest_twrp_aosp.git \
-            -b twrp-11 --depth=1
+          curl -fsSL --retry 5 --retry-all-errors \
+            https://storage.googleapis.com/git-repo-downloads/repo -o "$RUNNER_TEMP/repo"
+          sudo install -m 0755 "$RUNNER_TEMP/repo" /usr/local/bin/repo
 
       - name: Sync TWRP source
-        working-directory: ${{ runner.temp }}/android
         run: |
-          repo sync -c --force-sync --no-clone-bundle --no-tags -j2
-          df -h
+          git config --global user.name "GitHub Actions"
+          git config --global user.email "actions@github.com"
+          git config --global color.ui false
+          mkdir -p android && cd android
+          repo init --depth=1 -b twrp-11 \
+            -u https://github.com/minimal-manifest-twrp/platform_manifest_twrp_aosp.git
+          for attempt in 1 2 3; do
+            repo sync -c --force-sync --no-clone-bundle --no-tags -j"$(nproc)" && break
+            [ "$attempt" -eq 3 ] && exit 1
+            sleep 30
+          done
+          df -h .
 
-      - name: Install Symphony Helio 30 device tree
-        working-directory: ${{ runner.temp }}/android
+      - name: Install device tree
         run: |
-          set -euxo pipefail
-          mkdir -p device/symphony/helio_30
-          rsync -a --delete ${{ github.workspace }}/ \
-            device/symphony/helio_30/ \
-            --exclude='.git' --exclude='.github'
-          test -s device/symphony/helio_30/BoardConfig.mk
-          test -s device/symphony/helio_30/prebuilt/kernel
+          DEST=android/device/symphony/helio_30
+          mkdir -p "$DEST"
+          rsync -a --exclude='.git' --exclude='.github' device-tree/ "$DEST/"
+          # The twrp-11 manifest has vendor/twrp, not vendor/omni, so register
+          # the twrp_ product in the build copy only. The repo is not modified.
+          printf '%s\n' \
+            'PRODUCT_MAKEFILES := $(LOCAL_DIR)/twrp_helio_30.mk' \
+            'COMMON_LUNCH_CHOICES := twrp_helio_30-eng' > "$DEST/AndroidProducts.mk"
+          rm -f "$DEST/vendorsetup.sh"
 
-      - name: Build recovery-as-boot image
-        working-directory: ${{ runner.temp }}/android
-        env:
-          USE_CCACHE: "1"
-          CCACHE_DIR: ${{ runner.temp }}/ccache
+      - name: Build boot image
+        working-directory: android
         run: |
-          set -euxo pipefail
-          export ALLOW_MISSING_DEPENDENCIES=true
+          export ALLOW_MISSING_DEPENDENCIES=true LC_ALL=C
+          # envsetup.sh and lunch are not safe under "set -e" or "set -u".
+          set +e +o pipefail
           source build/envsetup.sh
-          lunch omni_helio_30-eng
-          mka -j2 bootimage
-          df -h
+          lunch twrp_helio_30-eng || exit 1
+          set -e -o pipefail
+          mka bootimage 2>&1 | tee "$GITHUB_WORKSPACE/build.log"
 
-      - name: Verify and stage image
-        working-directory: ${{ runner.temp }}/android
+      - name: Stage image
         run: |
-          set -euxo pipefail
-          PRODUCT_OUT="out/target/product/helio_30"
-          test -s "${PRODUCT_OUT}/boot.img"
-          mkdir -p "${{ github.workspace }}/dist"
-          cp "${PRODUCT_OUT}/boot.img" "${{ github.workspace }}/dist/boot-helio_30-twrp.img"
-          if [ -s "${PRODUCT_OUT}/dtbo.img" ]; then
-            cp "${PRODUCT_OUT}/dtbo.img" "${{ github.workspace }}/dist/"
+          OUT=android/out/target/product/helio_30
+          TREE=android/device/symphony/helio_30
+          mkdir -p dist
+          test -s "$OUT/boot.img"
+          if grep -qs 'twrp.decrypt.props_ready' "$TREE/recovery/root/init.recovery.mt6771.rc"; then
+            python3 "$TREE/scripts/repack_stock_boot.py" \
+              --device-dir "$TREE" --built-boot "$OUT/boot.img" \
+              --out dist/boot-helio_30-twrp.img
+          else
+            echo "::warning::Stock repack skipped (recovery init.rc lacks the decrypt setup). This image is NOT safe to flash."
+            cp "$OUT/boot.img" dist/boot-helio_30-twrp-UNPATCHED.img
           fi
-          sha256sum "${{ github.workspace }}"/dist/* | tee "${{ github.workspace }}/dist/SHA256SUMS"
-          ls -lh "${{ github.workspace }}/dist"
+          (cd dist && sha256sum ./*.img | tee SHA256SUMS)
 
-      - name: Upload TWRP boot image
+      - name: Upload image
         uses: actions/upload-artifact@v4
         with:
           name: TWRP-helio-30-recovery-as-boot
-          path: dist/*
+          path: dist/
           if-no-files-found: error
           retention-days: 14
+
+      - name: Upload build log on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-log
+          path: build.log
+          if-no-files-found: ignore
+          retention-days: 7
