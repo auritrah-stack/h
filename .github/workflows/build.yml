@@ -30,8 +30,8 @@ jobs:
       - name: Free runner disk space
         uses: easimon/maximize-build-space@v10
         with:
-          root-reserve-mb: 8192
-          swap-size-mb: 12288
+          root-reserve-mb: 4096
+          swap-size-mb: 4096
           remove-dotnet: true
           remove-android: true
           remove-haskell: true
@@ -83,6 +83,10 @@ jobs:
             [ "$attempt" -eq 3 ] && exit 1
             sleep 30
           done
+          # The build only needs the checked-out files. Dropping the git objects
+          # in .repo frees a large amount of disk.
+          df -h .
+          rm -rf .repo
           df -h .
 
       - name: Install device tree
@@ -131,6 +135,12 @@ jobs:
           path: dist/
           if-no-files-found: error
           retention-days: 14
+
+      - name: Show disk usage
+        if: always()
+        run: |
+          df -h / "$GITHUB_WORKSPACE"
+          du -sh android android/out 2>/dev/null || true
 
       - name: Upload build log on failure
         if: failure()
