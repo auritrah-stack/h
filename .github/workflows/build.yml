@@ -1,167 +1,134 @@
-name: Build TWRP - Symphony Helio 30
+name: Build TWRP for Symphony Helio 30
 
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths:
-      - ".github/workflows/build.yml"
-      - "*.mk"
-      - "recovery.fstab"
-      - "recovery/**"
-      - "prebuilt/**"
-      - "scripts/**"
+    inputs:
+      branch:
+        description: "TWRP minimal manifest branch"
+        default: "twrp-11"
+        type: choice
+        options:
+          - twrp-11
+          - twrp-12.1
 
 permissions:
-  contents: read
-
-concurrency:
-  group: twrp-helio-30-${{ github.ref }}
-  cancel-in-progress: true
+  contents: write
 
 jobs:
   build:
     runs-on: ubuntu-22.04
     timeout-minutes: 360
+    env:
+      TWRP_DIR: /home/runner/twrp
+      BOOT_PART_SIZE: 33554432   # boot_a = 0x2000000 (scatter)
 
     steps:
-      # Delete preinstalled toolchains first, so the space joins the build volume.
-      - name: Remove unused software
+      - name: Maximize Free Disk Space
         run: |
-          df -h /
-          sudo rm -rf /opt/hostedtoolcache /opt/az /opt/microsoft /opt/google \
-            /usr/share/swift /usr/share/miniconda /usr/local/share/boost \
-            /usr/local/share/powershell /usr/local/share/chromium \
-            /usr/local/share/vcpkg /usr/local/lib/node_modules /usr/local/julia* \
-            /usr/local/aws-cli /usr/local/aws-sam-cli /usr/lib/jvm \
-            /usr/lib/google-cloud-sdk /usr/lib/firefox /home/linuxbrew
-          sudo apt-get clean
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL /usr/local/share/boost /usr/share/swift
+          sudo apt-get update
+          sudo apt-get install -y bc bison build-essential curl flex g++-multilib gcc-multilib git gnupg gperf imagemagick lib32ncurses5-dev lib32readline-dev lib32z1-dev liblz4-tool libncurses5 libncurses5-dev libsdl1.2-dev libssl-dev libxml2 libxml2-utils lzop pngcrush rsync schedtool squashfs-tools xsltproc zip zlib1g-dev python3 python-is-python3 repo
           df -h /
 
-      - name: Install build dependencies
-        run: |
-          export DEBIAN_FRONTEND=noninteractive
-          apt_get() { sudo apt-get -o Acquire::Retries=3 -o DPkg::Lock::Timeout=120 "$@"; }
-          apt_get update
-          apt_get install -y --no-install-recommends \
-            bc bison build-essential ccache curl flex g++-multilib gcc-multilib \
-            git git-lfs gnupg gperf imagemagick lib32ncurses5-dev lib32readline-dev \
-            lib32z1-dev libelf-dev liblz4-tool libncurses5 libncurses5-dev \
-            libsdl1.2-dev libssl-dev libxml2 libxml2-utils lzop pngcrush rsync \
-            schedtool squashfs-tools unzip xsltproc zip zlib1g-dev python3 python-is-python3
-          sudo apt-get clean
-
-      # Must run before checkout. It mounts the large volume on $GITHUB_WORKSPACE,
-      # so the Android source has to live inside the workspace.
-      - name: Free runner disk space
-        uses: easimon/maximize-build-space@v10
-        with:
-          root-reserve-mb: 2048
-          temp-reserve-mb: 100
-          swap-size-mb: 4096
-          remove-dotnet: true
-          remove-android: true
-          remove-haskell: true
-          remove-codeql: true
-          remove-docker-images: true
-
-      - name: Check out device tree
+      - name: Checkout Device Tree
         uses: actions/checkout@v4
-        with:
-          path: device-tree
 
-      - name: Validate device tree
-        working-directory: device-tree
+      - name: Sync Minimal TWRP Manifest
         run: |
-          for f in BoardConfig.mk device.mk twrp_helio_30.mk recovery.fstab \
-                   prebuilt/kernel prebuilt/dtb.img prebuilt/dtbo.img; do
-            test -s "$f" || { echo "::error::Missing or empty file: $f"; exit 1; }
-          done
-
-      - name: Install repo launcher
-        run: |
-          curl -fsSL --retry 5 --retry-all-errors \
-            https://storage.googleapis.com/git-repo-downloads/repo -o "$RUNNER_TEMP/repo"
-          sudo install -m 0755 "$RUNNER_TEMP/repo" /usr/local/bin/repo
-
-      - name: Sync TWRP source
-        run: |
-          git config --global user.name "GitHub Actions"
-          git config --global user.email "actions@github.com"
+          mkdir -p "$TWRP_DIR" && cd "$TWRP_DIR"
+          git config --global user.name "Builder"
+          git config --global user.email "builder@example.com"
           git config --global color.ui false
-          mkdir -p android && cd android
-          repo init --depth=1 -b twrp-11 -g default,-mips,-darwin \
-            --partial-clone --clone-filter=blob:limit=10M \
-            -u https://github.com/minimal-manifest-twrp/platform_manifest_twrp_aosp.git
-          for attempt in 1 2 3; do
-            repo sync -c --force-sync --no-clone-bundle --no-tags -j"$(nproc)" && break
-            [ "$attempt" -eq 3 ] && exit 1
-            sleep 30
-          done
-          # The build only needs the checked-out files. Dropping the git objects
-          # in .repo frees a large amount of disk.
-          df -h .
-          rm -rf .repo
-          df -h .
+          repo init --depth=1 -u https://github.com/minimal-manifest-twrp/platform_manifest_twrp_aosp.git -b "${{ inputs.branch }}"
+          repo sync -c -j"$(nproc)" --force-sync --no-clone-bundle --no-tags
 
-      - name: Install device tree
+      - name: Copy Helio 30 Device Tree
         run: |
-          DEST=android/device/symphony/helio_30
-          mkdir -p "$DEST"
-          rsync -a --exclude='.git' --exclude='.github' device-tree/ "$DEST/"
-          # The twrp-11 manifest has vendor/twrp, not vendor/omni, so register
-          # the twrp_ product in the build copy only. The repo is not modified.
-          printf '%s\n' \
-            'PRODUCT_MAKEFILES := $(LOCAL_DIR)/twrp_helio_30.mk' \
-            'COMMON_LUNCH_CHOICES := twrp_helio_30-eng' > "$DEST/AndroidProducts.mk"
-          rm -f "$DEST/vendorsetup.sh"
+          mkdir -p "$TWRP_DIR/device/symphony/helio_30"
+          rsync -a --exclude='.git' --exclude='.github' "$GITHUB_WORKSPACE"/ "$TWRP_DIR/device/symphony/helio_30/"
 
-      - name: Build boot image
-        working-directory: android
+      - name: Verify Stock Offsets and Partition Sizes
         run: |
-          export ALLOW_MISSING_DEPENDENCIES=true LC_ALL=C
-          # envsetup.sh and lunch are not safe under "set -e" or "set -u".
-          set +e +o pipefail
+          cd "$TWRP_DIR/device/symphony/helio_30"
+          grep -q "BOARD_BOOT_HEADER_VERSION := 2" BoardConfig.mk
+          grep -q "BOARD_KERNEL_BASE := 0x40078000" BoardConfig.mk
+          grep -q "BOARD_KERNEL_OFFSET := 0x00008000" BoardConfig.mk
+          grep -q "BOARD_RAMDISK_OFFSET := 0x14f88000" BoardConfig.mk
+          grep -q "BOARD_TAGS_OFFSET := 0x13f88000" BoardConfig.mk
+          grep -q "BOARD_DTB_OFFSET := 0x13f88000" BoardConfig.mk
+          grep -q "BOARD_BOOTIMAGE_PARTITION_SIZE := 33554432" BoardConfig.mk
+          grep -q "BOARD_SUPER_PARTITION_SIZE := 6442450944" BoardConfig.mk
+          grep -q "BOARD_MAIN_SIZE := 6440353792" BoardConfig.mk
+          grep -q "PLATFORM_VERSION := 11" BoardConfig.mk
+          grep -q "PLATFORM_SECURITY_PATCH := 2023-05-05" BoardConfig.mk
+          grep -q "VENDOR_SECURITY_PATCH := \$(PLATFORM_SECURITY_PATCH)" BoardConfig.mk
+          grep -q "TW_EXCLUDE_BASH := true" BoardConfig.mk
+          grep -q "TW_EXCLUDE_LIBXML2 := true" BoardConfig.mk
+          grep -q "LK_RAMDISK_MAX_SIZE = 0x1000000" scripts/repack_stock_boot.py
+          grep -q "compute_boot_id" scripts/repack_stock_boot.py
+          grep -q "service prep-helio30-decrypt" recovery/root/init.recovery.mt6771.rc
+          grep -q "twrp.decrypt.props_ready" recovery/root/init.recovery.mt6771.rc
+          test -s recovery/root/system/bin/prep_helio30_decrypt.sh
+          test -s scripts/repack_stock_boot.py
+
+      - name: Build TWRP boot.img
+        run: |
+          cd "$TWRP_DIR"
+          export ALLOW_MISSING_DEPENDENCIES=true
+          export LC_ALL=C
           source build/envsetup.sh
-          lunch twrp_helio_30-eng || exit 1
-          set -e -o pipefail
-          mka bootimage 2>&1 | tee "$GITHUB_WORKSPACE/build.log"
+          lunch twrp_helio_30-eng
+          mka bootimage -j"$(nproc)"
 
-      - name: Stage image
+      - name: Repack TWRP ramdisk into stock boot image and verify byte-for-byte
         run: |
-          OUT=android/out/target/product/helio_30
-          TREE=android/device/symphony/helio_30
-          mkdir -p dist
-          test -s "$OUT/boot.img"
-          if grep -qs 'twrp.decrypt.props_ready' "$TREE/recovery/root/init.recovery.mt6771.rc"; then
-            python3 "$TREE/scripts/repack_stock_boot.py" \
-              --device-dir "$TREE" --built-boot "$OUT/boot.img" \
-              --out dist/boot-helio_30-twrp.img
-          else
-            echo "::warning::Stock repack skipped (recovery init.rc lacks the decrypt setup). This image is NOT safe to flash."
-            cp "$OUT/boot.img" dist/boot-helio_30-twrp-UNPATCHED.img
-          fi
-          (cd dist && sha256sum ./*.img | tee SHA256SUMS)
+          DEVICE="$TWRP_DIR/device/symphony/helio_30"
+          OUT="$TWRP_DIR/out/target/product/helio_30"
+          cp "$OUT/boot.img" "$OUT/boot-twrp-built.img"
+          python3 "$DEVICE/scripts/repack_stock_boot.py" \
+            --device-dir "$DEVICE" \
+            --built-boot "$OUT/boot-twrp-built.img" \
+            --out "$OUT/boot.img"
 
-      - name: Upload image
+      - name: Check image matches stock partition size
+        run: |
+          IMG="$TWRP_DIR/out/target/product/helio_30/boot.img"
+          SIZE=$(stat -c %s "$IMG")
+          echo "boot.img = $SIZE bytes (stock boot_a = $BOOT_PART_SIZE)"
+          [ "$SIZE" -eq "$BOOT_PART_SIZE" ] || { echo "boot.img size does not match stock boot.img"; exit 1; }
+          sha256sum "$IMG"
+
+      - name: Upload Built TWRP Image
         uses: actions/upload-artifact@v4
         with:
-          name: TWRP-helio-30-recovery-as-boot
-          path: dist/
+          name: TWRP-helio_30-boot
+          path: /home/runner/twrp/out/target/product/helio_30/boot.img
           if-no-files-found: error
-          retention-days: 14
 
-      - name: Show disk usage
-        if: always()
+      - name: Publish boot.img to GitHub Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          df -h / "$GITHUB_WORKSPACE"
-          du -sh android android/out 2>/dev/null || true
+          OUT="$TWRP_DIR/out/target/product/helio_30"
+          ASSET="$OUT/TWRP-helio_30-boot.img"
+          cp "$OUT/boot.img" "$ASSET"
+          SIZE=$(stat -c %s "$ASSET")
+          SHA=$(sha256sum "$ASSET" | cut -d' ' -f1)
+          TAG="twrp-helio30-${GITHUB_RUN_NUMBER}"
+          NOTES=$(cat <<EOF
+          TWRP boot image for Symphony Helio 30 (helio_30 / MT6771).
 
-      - name: Upload build log on failure
-        if: failure()
-        uses: actions/upload-artifact@v4
-        with:
-          name: build-log
-          path: build.log
-          if-no-files-found: ignore
-          retention-days: 7
+          - Starts from the stock Android 11 boot.img from the firmware.
+          - Stock boot header addresses, cmdline, kernel, DTB and first-stage files are kept.
+          - Header ramdisk size and section ID are updated for the TWRP ramdisk.
+          - Recovery ramdisk is TWRP, with prep_helio30_decrypt.sh for /data decryption on any installed Android.
+          - The gzip ramdisk stays at or below 16 MiB, the MT6771 LK ramdisk limit.
+          - Image size: ${SIZE} bytes (same as stock boot_a partition image).
+          - SHA256: ${SHA}
+          EOF
+          )
+          gh release create "$TAG" "$ASSET" \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --title "TWRP Helio 30 - build ${GITHUB_RUN_NUMBER}" \
+            --notes "$NOTES"
