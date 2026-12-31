@@ -1,26 +1,154 @@
+import /init.recovery.mt6771.usb.rc
+
+on early-init
+    setprop ro.hardware.gatekeeper beanpod
+    setprop ro.hardware.kmsetkey beanpod
+    # The stock MTK Android 11 fstab uses keydirectory= without a
+    # metadata_encryption= flag. That is the legacy dm-default-key format.
+    # Without this property TWRP 3.7 uses format v2 and fails metadata decrypt
+    # because metadata_encryption is empty.
+    setprop ro.crypto.dm_default_key.options_format.version 1
+    setprop ro.crypto.volume.filenames_mode aes-256-cts
+
 on init
     setprop sys.usb.configfs 1
+    setprop sys.usb.controller "musb-hdrc"
     setprop sys.usb.ffs.aio_compat 1
-
-on fs && property:ro.debuggable=0
-    # distinguish USB shoulde connect or not, i.e. CDP vs SDP
-    write /sys/class/udc/musb-hdrc/device/cmode 2
-    # set charging free due to it wait for USB activation
-    start adbd
+    export LD_LIBRARY_PATH /system/lib64:/vendor/lib64:/vendor/lib64/hw
 
 on post-fs
-    # Support A/B feature for EMMC and UFS boot region
+    # same as stock recovery: A/B preloader symlinks (UFS boot LUNs) + MTK partition path setup
     wait /dev/block/mmcblk0boot0 2
     symlink /dev/block/sda /dev/block/mmcblk0boot0
     symlink /dev/block/sdb /dev/block/mmcblk0boot1
     symlink /dev/block/mmcblk0boot0 /dev/block/by-name/preloader_a
     symlink /dev/block/mmcblk0boot1 /dev/block/by-name/preloader_b
-
-
-    # Support A/B feature for combo emmc and ufs OTA update
     symlink /dev/block/by-name/preloader_a /dev/block/by-name/preloader_emmc_a
     symlink /dev/block/by-name/preloader_b /dev/block/by-name/preloader_emmc_b
     symlink /dev/block/by-name/preloader_a /dev/block/by-name/preloader_ufs_a
     symlink /dev/block/by-name/preloader_b /dev/block/by-name/preloader_ufs_b
+    exec - root root -- /system/bin/mtk_plpath_utils
 
-    exec u:r:update_engine:s0 root root -- /system/bin/mtk_plpath_utils
+on fs
+    # Git stores every blob as mode 644. The ramdisk needs exec bits on these
+    # helpers and vendor services before init starts or execs them.
+    chmod 0755 /system/bin/mtk_plpath_utils
+    chmod 0755 /system/bin/prep_helio30_decrypt.sh
+    chmod 0755 /system/bin/helio30_bootlog.sh
+    chmod 0755 /vendor/bin/teei_daemon
+    chmod 0755 /vendor/bin/hw/android.hardware.keymaster@4.0-service.beanpod
+    chmod 0755 /vendor/bin/hw/android.hardware.gatekeeper@1.0-service
+    chmod 0755 /vendor/bin/hw/vendor.mediatek.hardware.keymaster_attestation@1.1-service
+
+    # stock recovery value, keeps the USB controller in SDP mode instead of charging-only
+    write /sys/class/udc/musb-hdrc/device/cmode 2
+    wait /dev/block/platform/bootdevice 5
+    symlink /dev/block/platform/bootdevice /dev/block/bootdevice
+    wait /dev/block/platform/bootdevice/by-name/persist 5
+    wait /dev/block/platform/bootdevice/by-name/super 5
+
+    # TWRP looks for the super partition at /dev/block/by-name/super.
+    # MTK ueventd normally makes this link, but add it here as a safe fallback.
+    mkdir /dev/block/by-name 0771 root root
+    symlink /dev/block/platform/bootdevice/by-name/super /dev/block/by-name/super
+    symlink /dev/block/platform/bootdevice/by-name/userdata /dev/block/by-name/userdata
+    symlink /dev/block/platform/bootdevice/by-name/md_udc /dev/block/by-name/md_udc
+
+    # /mnt/vendor did not exist in the ramdisk, so the old mkdir/mount lines failed.
+    mkdir /mnt/vendor 0771 system system
+    mkdir /mnt/vendor/persist 0771 system system
+    mount ext4 /dev/block/platform/bootdevice/by-name/persist /mnt/vendor/persist noatime nosuid nodev noauto_da_alloc commit=1 nodelalloc
+    chown system system /mnt/vendor/persist
+    chmod 0771 /mnt/vendor/persist
+    mkdir /mnt/vendor/persist/rpmb 0771 system system
+    chown system system /mnt/vendor/persist/rpmb
+    chmod 0771 /mnt/vendor/persist/rpmb
+
+    mkdir /mnt/vendor/protect_f 0771 system system
+    mount ext4 /dev/block/platform/bootdevice/by-name/protect1 /mnt/vendor/protect_f noatime nosuid nodev noauto_da_alloc commit=1 nodelalloc
+    mkdir /mnt/vendor/protect_s 0771 system system
+    mount ext4 /dev/block/platform/bootdevice/by-name/protect2 /mnt/vendor/protect_s noatime nosuid nodev noauto_da_alloc commit=1 nodelalloc
+    mkdir /mnt/vendor/nvdata 0771 system system
+    mkdir /mnt/vendor/nvcfg 0771 system system
+
+    # Mount points for the remaining browsable partitions.
+    mkdir /metadata 0771 system system
+    mkdir /nvram 0771 root root
+    mkdir /proinfo 0771 root root
+    mkdir /persistent 0771 root root
+    mkdir /product 0771 root root
+
+    # Same RPMB fallback directories as stock vendor microtrust.rc.
+    mkdir /persist 0771 system system
+    mkdir /persist/rpmb 0771 system system
+    chown system system /persist
+    chmod 0771 /persist
+    chown system system /persist/rpmb
+    chmod 0771 /persist/rpmb
+    mkdir /vendor/persist 0771 system system
+    mkdir /vendor/persist/rpmb 0771 system system
+    chown system system /vendor/persist
+    chmod 0771 /vendor/persist
+    chown system system /vendor/persist/rpmb
+    chmod 0771 /vendor/persist/rpmb
+
+    # Same TEE device node ownership and modes as stock vendor microtrust.rc.
+    wait /dev/isee_tee0 5
+    chmod 0660 /dev/teei_client
+    chown system system /dev/teei_client
+    chmod 0660 /dev/teei_config
+    chown system system /dev/teei_config
+    chmod 0666 /dev/isee_tee0
+    chown system drmrpc /dev/isee_tee0
+    chmod 0660 /dev/tz_vfs
+    chown system system /dev/tz_vfs
+    chmod 0660 /dev/rpmb0
+    chown system system /dev/rpmb0
+    chmod 0660 /dev/ut_keymaster
+    chown system drmrpc /dev/ut_keymaster
+
+    install_keyring
+
+    # Start only the TEE daemon here. Keymaster and gatekeeper start later,
+    # after prep_helio30_decrypt.sh sets the installed Android version and
+    # security patch. If they start before that, they read the wrong values.
+    start teei_daemon
+
+# Read the installed system/vendor version and security patch before decrypt.
+# This lets the same stock-A11-based boot.img decrypt /data on any Android
+# version (stock Android 11, Android 13 GSI, and so on).
+service prep-helio30-decrypt /system/bin/sh /system/bin/prep_helio30_decrypt.sh
+    user root
+    group root
+    oneshot
+    disabled
+    seclabel u:r:recovery:s0
+
+service teei_daemon /vendor/bin/teei_daemon
+    class core
+    user root
+    group root
+    disabled
+    seclabel u:r:recovery:s0
+
+service keymaster-4-0-beanpod /vendor/bin/hw/android.hardware.keymaster@4.0-service.beanpod
+    class early_hal
+    user root
+    group root drmrpc
+    disabled
+    seclabel u:r:recovery:s0
+
+service gatekeeper-1-0 /vendor/bin/hw/android.hardware.gatekeeper@1.0-service
+    class hal
+    user root
+    group root
+    disabled
+    seclabel u:r:recovery:s0
+
+on property:hwservicemanager.ready=true
+    start prep-helio30-decrypt
+
+on property:twrp.decrypt.props_ready=true
+    start teei_daemon
+    start keymaster-4-0-beanpod
+    start gatekeeper-1-0
