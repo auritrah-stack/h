@@ -44,8 +44,33 @@ PRODUCT_COPY_FILES += \
 PRODUCT_COPY_FILES += \
     $(LOCAL_PATH)/recovery/root/first_stage_ramdisk/fstab.mt6771:$(TARGET_COPY_OUT_RECOVERY)/root/first_stage_ramdisk/fstab.mt6771
 
-# Copy extracted Beanpod TEE / Keymaster / Gatekeeper blobs & vintf manifest
-PRODUCT_COPY_FILES += $(call find-copy-subdir-files,*,$(LOCAL_PATH)/recovery/root/vendor,$(TARGET_COPY_OUT_RECOVERY)/root/vendor)
+# Copy only the early TEE / Keymaster / Gatekeeper files that recovery needs
+# before /vendor is mounted. The full vendor/product dumps stay in the repo,
+# but copying all of them into the boot ramdisk makes it too large for the
+# MT6771 LK 16 MiB window and forces pruning of libraries TWRP needs to start.
+VENDOR_RAMDISK_FILES := \
+    bin/hw/android.hardware.gatekeeper@1.0-service \
+    bin/hw/android.hardware.keymaster@4.0-service.beanpod \
+    bin/teei_daemon \
+    etc/vintf/manifest.xml \
+    lib64/hw/gatekeeper.beanpod.so \
+    lib64/hw/kmsetkey.beanpod.so \
+    lib64/libTEECommon.so \
+    lib64/libimsg_log.so \
+    lib64/libkeymaster4.so \
+    lib64/libkeymaster4support.so \
+    lib64/libkeymaster_messages.so \
+    lib64/libkeymaster_portable.so \
+    lib64/libpuresoftkeymasterdevice.so \
+    lib64/libsoft_attestation_cert.so \
+    thh/ta/93feffccd8ca11e796c7c7a21acb4932.ta \
+    thh/ta/bd038be8f6724256887c1fa734524012.ta \
+    thh/ta/c09c9c5daa504b78b0e46eda61556c3a.ta \
+    thh/ta/c1882f2d885e4e13a8c8e2622461b2fa.ta \
+    thh/ta/d91f322ad5a441d5955110eda3272fc0.ta
+
+PRODUCT_COPY_FILES += \
+    $(foreach f,$(VENDOR_RAMDISK_FILES),$(LOCAL_PATH)/recovery/root/vendor/$(f):$(TARGET_COPY_OUT_RECOVERY)/root/vendor/$(f))
 
 # Dynamic Partitions & Bootctrl HALs. mke2fs.conf is a TWRP module that is not
 # a bootimage dependency by default, so name it here to install the stock config.
