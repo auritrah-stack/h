@@ -68,6 +68,7 @@ jobs:
           grep -q "compute_boot_id" scripts/repack_stock_boot.py
           grep -q "service prep-helio30-decrypt" recovery/root/init.recovery.mt6771.rc
           grep -q "twrp.decrypt.props_ready" recovery/root/init.recovery.mt6771.rc
+          grep -q "product /product .*first_stage_mount,nofail" recovery/root/first_stage_ramdisk/fstab.mt6771
           test -s recovery/root/system/bin/prep_helio30_decrypt.sh
           test -s scripts/repack_stock_boot.py
 
@@ -120,6 +121,7 @@ jobs:
 
           - Starts from the stock Android 11 boot.img from the firmware.
           - Stock boot header addresses, cmdline, kernel, DTB and first-stage files are kept.
+          - The first-stage product entry has nofail because product_a is deleted on this phone.
           - Header ramdisk size and section ID are updated for the TWRP ramdisk.
           - Recovery ramdisk is TWRP, with prep_helio30_decrypt.sh for /data decryption on any installed Android.
           - The gzip ramdisk stays at or below 16 MiB, the MT6771 LK ramdisk limit.

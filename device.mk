@@ -39,8 +39,9 @@ PRODUCT_COPY_FILES += \
 # androidboot.force_normal_boot=1 and init uses /first_stage_ramdisk (fstab + AVB keys + e2fsck)
 # to mount system/vendor/product and continue into Android. Without it, normal boot loops.
 # The q/r/s-gsi.avbpubkey files and e2fsck are already installed by the TWRP build
-# system into first_stage_ramdisk, so copy only the stock fstab here to avoid
-# overriding those build targets.
+# system into first_stage_ramdisk, so copy only this fstab here to avoid
+# overriding those build targets. product has the nofail flag because product_a
+# is deleted on this phone; a missing product partition must not stop normal boot.
 PRODUCT_COPY_FILES += \
     $(LOCAL_PATH)/recovery/root/first_stage_ramdisk/fstab.mt6771:$(TARGET_COPY_OUT_RECOVERY)/root/first_stage_ramdisk/fstab.mt6771
 

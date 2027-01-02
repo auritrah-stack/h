@@ -56,9 +56,12 @@ STOCK_HEADER_FIELDS = {
 }
 STOCK_CMDLINE = b"bootopt=64S3,32N2,64N2 buildvariant=user"
 
-# Stock first-stage files that are copied from the stock boot.img.
+# First-stage files that are copied from the stock boot.img. The fstab keeps
+# every stock line except product: product has the nofail flag added because
+# product_a is deleted on this phone and a missing product partition must not
+# stop a normal boot from reaching Android.
 STOCK_FIRST_STAGE_SHA256 = {
-    "first_stage_ramdisk/fstab.mt6771": "78b4fc262e6b570c55e2d4136c0c9517a10c59a76957f574d187051a4a7af9ad",
+    "first_stage_ramdisk/fstab.mt6771": "0cbb16bc1991b89f4fe0ba96c0dc1862335785e3ce989ef1b05612c87a49ef96",
     "first_stage_ramdisk/avb/q-gsi.avbpubkey": "07b37325316fd483765d474aafcaca908b4de4773e16ed87aed415c15f71fb98",
     "first_stage_ramdisk/avb/r-gsi.avbpubkey": "4706b8d2ffd46c5759d9431b8bf95f5c0544f4f6c87bbe35ff591325eb1783f5",
     "first_stage_ramdisk/avb/s-gsi.avbpubkey": "ec60e13d92331e2c2d5d1372a5d7f2131861dc602815fd87c0637d14790b4538",
@@ -160,6 +163,89 @@ def cpio_entries(raw):
                 return
 
 
+def elf_needed(data):
+    """Return DT_NEEDED names from a little-endian ELF64 file, or None."""
+    if len(data) < 64 or data[:4] != b"\x7fELF" or data[4] != 2 or data[5] != 1:
+        return None
+    e_phoff = struct.unpack_from("<Q", data, 32)[0]
+    e_phentsize = struct.unpack_from("<H", data, 54)[0]
+    e_phnum = struct.unpack_from("<H", data, 56)[0]
+    loads = []
+    dynamic = None
+    for i in range(e_phnum):
+        off = e_phoff + i * e_phentsize
+        if off + e_phentsize > len(data):
+            return None
+        p_type = struct.unpack_from("<I", data, off)[0]
+        p_offset, p_vaddr, _paddr, p_filesz, _memsz, _align = struct.unpack_from("<QQQQQQ", data, off + 8)
+        if p_type == 1:
+            loads.append((p_vaddr, p_offset, p_filesz))
+        elif p_type == 2:
+            dynamic = (p_offset, p_filesz)
+    if not dynamic:
+        return []
+    strtab = None
+    strsz = 0
+    needed = []
+    doff, dsize = dynamic
+    for pos in range(doff, min(doff + dsize, len(data)) - 15, 16):
+        tag, val = struct.unpack_from("<QQ", data, pos)
+        if tag == 0:
+            break
+        if tag == 1:
+            needed.append(val)
+        elif tag == 5:
+            strtab = val
+        elif tag == 10:
+            strsz = val
+    if strtab is None:
+        return []
+    stroff = None
+    for vaddr, poff, fsz in loads:
+        if vaddr <= strtab < vaddr + fsz:
+            stroff = poff + (strtab - vaddr)
+            break
+    if stroff is None:
+        return []
+    end = len(data) if strsz == 0 else min(len(data), stroff + strsz)
+    names = []
+    for val in needed:
+        start = stroff + val
+        if start >= end:
+            continue
+        stop = data.find(b"\0", start, end)
+        if stop < 0:
+            stop = end
+        names.append(data[start:stop].decode("utf-8", "replace"))
+    return names
+
+
+def check_elf_dependencies(entries):
+    """Fail if a recovery/vendor ELF file needs a library missing from the ramdisk."""
+    lib_names = set()
+    for name in entries:
+        if name.endswith(".so") and any(name.startswith(p) for p in
+                                        ("system/lib64/", "vendor/lib64/", "system/lib/", "vendor/lib/")):
+            lib_names.add(name.rsplit("/", 1)[-1])
+    missing = {}
+    checked = 0
+    for name, data in entries.items():
+        if not name.startswith(("system/bin/", "vendor/bin/", "system/lib64/", "vendor/lib64/")):
+            continue
+        needed = elf_needed(data)
+        if needed is None:
+            continue
+        checked += 1
+        miss = [lib for lib in needed if lib not in lib_names]
+        if miss:
+            missing[name] = miss
+    if missing:
+        for name, miss in sorted(missing.items()):
+            print("ERROR: %s needs missing libraries: %s" % (name, ", ".join(miss)), file=sys.stderr)
+        die("ramdisk has ELF files with missing shared libraries")
+    print("ramdisk ELF dependency check OK: %d ELF files, 0 missing libraries" % checked)
+
+
 def check_ramdisk(ramdisk):
     if ramdisk[:2] != b"\x1f\x8b":
         die("new ramdisk is not gzip compressed")
@@ -194,10 +280,25 @@ def check_ramdisk(ramdisk):
         print("ramdisk marker OK: " + marker.decode())
     for extra in ("system/etc/mke2fs.conf", "vendor/bin/teei_daemon",
                   "vendor/thh/ta/c09c9c5daa504b78b0e46eda61556c3a.ta",
-                  "vendor/thh/ta/c1882f2d885e4e13a8c8e2622461b2fa.ta"):
+                  "vendor/thh/ta/c1882f2d885e4e13a8c8e2622461b2fa.ta",
+                  "system/bin/init", "system/bin/recovery", "system/bin/adbd",
+                  "system/bin/prep_helio30_decrypt.sh", "system/bin/helio30_bootlog.sh",
+                  "system/etc/init/helio30.rc",
+                  "system/lib64/hw/android.hardware.boot@1.0-impl-1.1-mtkimpl.so",
+                  "vendor/bin/hw/android.hardware.keymaster@4.0-service.beanpod",
+                  "vendor/bin/hw/android.hardware.gatekeeper@1.0-service",
+                  "vendor/lib64/libTEECommon.so", "vendor/lib64/hw/kmsetkey.beanpod.so"):
         if extra not in entries or not entries[extra]:
             die("required ramdisk file missing: " + extra)
         print("ramdisk file OK: %s (%d bytes)" % (extra, len(entries[extra])))
+    if entries.get("init") != b"/system/bin/init":
+        die("ramdisk /init is not the /system/bin/init symlink")
+    fstab = entries["first_stage_ramdisk/fstab.mt6771"].decode("utf-8", "replace")
+    product_lines = [line for line in fstab.splitlines() if line.startswith("product ")]
+    if len(product_lines) != 1 or "nofail" not in product_lines[0].split()[4].split(","):
+        die("first-stage product entry must have the nofail flag for deleted product_a")
+    print("ramdisk first-stage product nofail OK")
+    check_elf_dependencies(entries)
     # Shared libraries that recovery, adbd, MTP and decryption load at startup.
     # They must never be pruned or removed from the ramdisk.
     for lib in ("system/lib64/libasyncio.so", "system/lib64/libfusesideload.so",
