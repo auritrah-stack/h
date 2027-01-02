@@ -192,6 +192,20 @@ def check_ramdisk(ramdisk):
         if marker not in raw:
             die("ramdisk marker missing: " + marker.decode())
         print("ramdisk marker OK: " + marker.decode())
+    for extra in ("system/etc/mke2fs.conf", "vendor/bin/teei_daemon",
+                  "vendor/thh/ta/c09c9c5daa504b78b0e46eda61556c3a.ta",
+                  "vendor/thh/ta/c1882f2d885e4e13a8c8e2622461b2fa.ta"):
+        if extra not in entries or not entries[extra]:
+            die("required ramdisk file missing: " + extra)
+        print("ramdisk file OK: %s (%d bytes)" % (extra, len(entries[extra])))
+    # Shared libraries that recovery, adbd, MTP and decryption load at startup.
+    # They must never be pruned or removed from the ramdisk.
+    for lib in ("system/lib64/libasyncio.so", "system/lib64/libfusesideload.so",
+                "system/lib64/libservices.so", "system/lib64/libsoftkeymasterdevice.so",
+                "system/lib64/libgatekeeper.so"):
+        if lib not in entries or not entries[lib]:
+            die("required TWRP library missing from ramdisk: " + lib)
+        print("ramdisk library OK: " + lib)
     print("ramdisk: gzip %d bytes, cpio %d bytes, %d entries" % (len(ramdisk), len(raw), len(entries)))
 
 
@@ -235,15 +249,10 @@ PRUNE_TIER2 = {
     "system/bin/simg2img",
     "system/bin/ozip_decrypt",
     "system/bin/keystore_cli_v2",
-    "system/lib64/libsoftkeymasterdevice.so",
-    "system/lib64/libgatekeeper.so",
-    "system/lib64/libasyncio.so",
-    "system/lib64/libfusesideload.so",
     "system/lib64/libnetd_client.so",
     "system/lib64/libutilscallstack.so",
     "system/lib64/libext2_profile.so",
     "system/lib64/libdiskconfig.so",
-    "system/lib64/libservices.so",
     "system/lib64/libcppbor.so",
 }
 

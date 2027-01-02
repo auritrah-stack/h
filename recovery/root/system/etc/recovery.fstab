@@ -2,7 +2,7 @@
 # Mountable partitions also have TWRP "storage" so they can be browsed over MTP.
 system                                               /system                ext4    ro                                                           wait,slotselect,logical,storage,display=System
 vendor                                               /vendor                ext4    ro                                                           wait,slotselect,logical,storage,display=Vendor
-product                                              /product               ext4    ro                                                           wait,slotselect,logical,storage,display=Product
+# product_a was deleted on this phone. Do not wait for a missing product partition.
 
 /dev/block/platform/bootdevice/by-name/md_udc        /metadata              ext4    noatime,nosuid,nodev,discard                                 wait,check,formattable,storage,display=Metadata
 /dev/block/platform/bootdevice/by-name/userdata      /data                  f2fs    noatime,nosuid,nodev,discard,noflush_merge,reserve_root=134217,resgid=1065,inlinecrypt wait,check,formattable,quota,reservedsize=128m,checkpoint=fs,fileencryption=aes-256-xts:aes-256-cts:v2,keydirectory=/metadata/vold/metadata_encryption

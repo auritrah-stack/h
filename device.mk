@@ -45,32 +45,29 @@ PRODUCT_COPY_FILES += \
     $(LOCAL_PATH)/recovery/root/first_stage_ramdisk/fstab.mt6771:$(TARGET_COPY_OUT_RECOVERY)/root/first_stage_ramdisk/fstab.mt6771
 
 # Copy only the early TEE / Keymaster / Gatekeeper files that recovery needs
-# before /vendor is mounted. The full vendor/product dumps stay in the repo,
-# but copying all of them into the boot ramdisk makes it too large for the
-# MT6771 LK 16 MiB window and forces pruning of libraries TWRP needs to start.
-VENDOR_RAMDISK_FILES := \
-    bin/hw/android.hardware.gatekeeper@1.0-service \
-    bin/hw/android.hardware.keymaster@4.0-service.beanpod \
-    bin/teei_daemon \
-    etc/vintf/manifest.xml \
-    lib64/hw/gatekeeper.beanpod.so \
-    lib64/hw/kmsetkey.beanpod.so \
-    lib64/libTEECommon.so \
-    lib64/libimsg_log.so \
-    lib64/libkeymaster4.so \
-    lib64/libkeymaster4support.so \
-    lib64/libkeymaster_messages.so \
-    lib64/libkeymaster_portable.so \
-    lib64/libpuresoftkeymasterdevice.so \
-    lib64/libsoft_attestation_cert.so \
-    thh/ta/93feffccd8ca11e796c7c7a21acb4932.ta \
-    thh/ta/bd038be8f6724256887c1fa734524012.ta \
-    thh/ta/c09c9c5daa504b78b0e46eda61556c3a.ta \
-    thh/ta/c1882f2d885e4e13a8c8e2622461b2fa.ta \
-    thh/ta/d91f322ad5a441d5955110eda3272fc0.ta
-
+# before /vendor is mounted. The full vendor/product dumps stay in the repo
+# history under recovery/root/vendor, but TWRP copies all of recovery/root into
+# the ramdisk, so unneeded blobs are kept out of that directory.
 PRODUCT_COPY_FILES += \
-    $(foreach f,$(VENDOR_RAMDISK_FILES),$(LOCAL_PATH)/recovery/root/vendor/$(f):$(TARGET_COPY_OUT_RECOVERY)/root/vendor/$(f))
+    $(LOCAL_PATH)/recovery/root/vendor/bin/hw/android.hardware.gatekeeper@1.0-service:$(TARGET_COPY_OUT_RECOVERY)/root/vendor/bin/hw/android.hardware.gatekeeper@1.0-service \
+    $(LOCAL_PATH)/recovery/root/vendor/bin/hw/android.hardware.keymaster@4.0-service.beanpod:$(TARGET_COPY_OUT_RECOVERY)/root/vendor/bin/hw/android.hardware.keymaster@4.0-service.beanpod \
+    $(LOCAL_PATH)/recovery/root/vendor/bin/teei_daemon:$(TARGET_COPY_OUT_RECOVERY)/root/vendor/bin/teei_daemon \
+    $(LOCAL_PATH)/recovery/root/vendor/etc/vintf/manifest.xml:$(TARGET_COPY_OUT_RECOVERY)/root/vendor/etc/vintf/manifest.xml \
+    $(LOCAL_PATH)/recovery/root/vendor/lib64/hw/gatekeeper.beanpod.so:$(TARGET_COPY_OUT_RECOVERY)/root/vendor/lib64/hw/gatekeeper.beanpod.so \
+    $(LOCAL_PATH)/recovery/root/vendor/lib64/hw/kmsetkey.beanpod.so:$(TARGET_COPY_OUT_RECOVERY)/root/vendor/lib64/hw/kmsetkey.beanpod.so \
+    $(LOCAL_PATH)/recovery/root/vendor/lib64/libTEECommon.so:$(TARGET_COPY_OUT_RECOVERY)/root/vendor/lib64/libTEECommon.so \
+    $(LOCAL_PATH)/recovery/root/vendor/lib64/libimsg_log.so:$(TARGET_COPY_OUT_RECOVERY)/root/vendor/lib64/libimsg_log.so \
+    $(LOCAL_PATH)/recovery/root/vendor/lib64/libkeymaster4.so:$(TARGET_COPY_OUT_RECOVERY)/root/vendor/lib64/libkeymaster4.so \
+    $(LOCAL_PATH)/recovery/root/vendor/lib64/libkeymaster4support.so:$(TARGET_COPY_OUT_RECOVERY)/root/vendor/lib64/libkeymaster4support.so \
+    $(LOCAL_PATH)/recovery/root/vendor/lib64/libkeymaster_messages.so:$(TARGET_COPY_OUT_RECOVERY)/root/vendor/lib64/libkeymaster_messages.so \
+    $(LOCAL_PATH)/recovery/root/vendor/lib64/libkeymaster_portable.so:$(TARGET_COPY_OUT_RECOVERY)/root/vendor/lib64/libkeymaster_portable.so \
+    $(LOCAL_PATH)/recovery/root/vendor/lib64/libpuresoftkeymasterdevice.so:$(TARGET_COPY_OUT_RECOVERY)/root/vendor/lib64/libpuresoftkeymasterdevice.so \
+    $(LOCAL_PATH)/recovery/root/vendor/lib64/libsoft_attestation_cert.so:$(TARGET_COPY_OUT_RECOVERY)/root/vendor/lib64/libsoft_attestation_cert.so \
+    $(LOCAL_PATH)/recovery/root/vendor/thh/ta/93feffccd8ca11e796c7c7a21acb4932.ta:$(TARGET_COPY_OUT_RECOVERY)/root/vendor/thh/ta/93feffccd8ca11e796c7c7a21acb4932.ta \
+    $(LOCAL_PATH)/recovery/root/vendor/thh/ta/bd038be8f6724256887c1fa734524012.ta:$(TARGET_COPY_OUT_RECOVERY)/root/vendor/thh/ta/bd038be8f6724256887c1fa734524012.ta \
+    $(LOCAL_PATH)/recovery/root/vendor/thh/ta/c09c9c5daa504b78b0e46eda61556c3a.ta:$(TARGET_COPY_OUT_RECOVERY)/root/vendor/thh/ta/c09c9c5daa504b78b0e46eda61556c3a.ta \
+    $(LOCAL_PATH)/recovery/root/vendor/thh/ta/c1882f2d885e4e13a8c8e2622461b2fa.ta:$(TARGET_COPY_OUT_RECOVERY)/root/vendor/thh/ta/c1882f2d885e4e13a8c8e2622461b2fa.ta \
+    $(LOCAL_PATH)/recovery/root/vendor/thh/ta/d91f322ad5a441d5955110eda3272fc0.ta:$(TARGET_COPY_OUT_RECOVERY)/root/vendor/thh/ta/d91f322ad5a441d5955110eda3272fc0.ta
 
 # Dynamic Partitions & Bootctrl HALs. mke2fs.conf is a TWRP module that is not
 # a bootimage dependency by default, so name it here to install the stock config.
