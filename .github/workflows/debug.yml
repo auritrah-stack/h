@@ -1,0 +1,16 @@
+name: Debug device tree
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  debug:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Show device.mk and vendor files
+        run: |
+          git rev-parse HEAD
+          grep -n "find-copy-subdir-files\|VENDOR_RAMDISK_FILES\|foreach" device.mk || true
+          ls recovery/root/vendor/thh/ta
+          ls recovery/root/vendor | head
