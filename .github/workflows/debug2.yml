@@ -9,6 +9,10 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+      - name: Install repo
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y repo
       - name: Sync Minimal TWRP Manifest
         run: |
           mkdir -p /home/runner/twrp && cd /home/runner/twrp
@@ -22,8 +26,6 @@ jobs:
           rsync -a --exclude='.git' --exclude='.github' "$GITHUB_WORKSPACE"/ /home/runner/twrp/device/symphony/helio_30/
       - name: Show vendor copy list
         run: |
-          cd /home/runner/twrp/device/symphony/helio_30
-          grep -c 'VENDOR_RAMDISK_FILES' device.mk
           cd /home/runner/twrp
           export ALLOW_MISSING_DEPENDENCIES=true
           source build/envsetup.sh
